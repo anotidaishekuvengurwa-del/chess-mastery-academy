@@ -7,116 +7,312 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.github.bhlangonijr.chesslib.Board
+import com.github.bhlangonijr.chesslib.Piece
+import com.github.bhlangonijr.chesslib.Square
 
 private val Forest = Color(0xFF527A63)
 private val Cream = Color(0xFFE9DDC8)
 private val Ink = Color(0xFF18241E)
+private val Page = Color(0xFFF5F3ED)
+
+private enum class AcademyTab(val label: String, val icon: String) {
+    PLAY("Play", "♟"), LEARN("Learn", "▤"), PUZZLES("Puzzles", "✦"), PROGRESS("Progress", "◷")
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { AcademyScreen() } }
+        setContent { MaterialTheme { ChessMasteryApp() } }
     }
 }
 
-private fun startingBoard() = listOf(
-    "♜","♞","♝","♛","♚","♝","♞","♜",
-    "♟","♟","♟","♟","♟","♟","♟","♟",
-    "","","","","","","","",
-    "","","","","","","","",
-    "","","","","","","","",
-    "","","","","","","","",
-    "♙","♙","♙","♙","♙","♙","♙","♙",
-    "♖","♘","♗","♕","♔","♗","♘","♖"
-)
+@Composable
+private fun ChessMasteryApp() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("academy_progress", 0) }
+    var tab by remember { mutableStateOf(AcademyTab.PLAY) }
+    var gamesPlayed by remember { mutableIntStateOf(prefs.getInt("games", 0)) }
+    var lessonsCompleted by remember { mutableIntStateOf(prefs.getInt("lessons", 0)) }
+    var puzzlesSolved by remember { mutableIntStateOf(prefs.getInt("puzzles", 0)) }
+    var selectedLesson by remember { mutableIntStateOf(-1) }
+    var lessonDone by remember { mutableStateOf(false) }
+    var puzzleIndex by remember { mutableIntStateOf(0) }
+    var puzzleAnswered by remember { mutableStateOf(false) }
+    var puzzleCorrect by remember { mutableStateOf(false) }
+
+    fun saveProgress(games: Int = gamesPlayed, lessons: Int = lessonsCompleted, puzzles: Int = puzzlesSolved) {
+        gamesPlayed = games
+        lessonsCompleted = lessons
+        puzzlesSolved = puzzles
+        prefs.edit().putInt("games", games).putInt("lessons", lessons).putInt("puzzles", puzzles).apply()
+    }
+
+    Scaffold(
+        containerColor = Page,
+        bottomBar = {
+            NavigationBar(containerColor = Color.White) {
+                AcademyTab.values().forEach { item ->
+                    NavigationBarItem(
+                        selected = tab == item,
+                        onClick = { tab = item; selectedLesson = -1 },
+                        icon = { Text(item.icon, fontSize = 20.sp) },
+                        label = { Text(item.label) }
+                    )
+                }
+            }
+        }
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("CHESS MASTERY", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Academy", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                Text("OFFLINE TRAINING", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            when (tab) {
+                AcademyTab.PLAY -> PlayScreen()
+                AcademyTab.LEARN -> LearnScreen(
+                    selectedLesson, { selectedLesson = it; lessonDone = false },
+                    { saveProgress(lessons = lessonsCompleted + 1); lessonDone = true },
+                    lessonDone
+                )
+                AcademyTab.PUZZLES -> PuzzleScreen(
+                    puzzleIndex, puzzleAnswered, puzzleCorrect,
+                    onAnswer = { correct -> puzzleAnswered = true; puzzleCorrect = correct; if (correct) saveProgress(puzzles = puzzlesSolved + 1) },
+                    onNext = { puzzleIndex = (puzzleIndex + 1) % trainingPuzzles.size; puzzleAnswered = false; puzzleCorrect = false }
+                )
+                AcademyTab.PROGRESS -> ProgressScreen(gamesPlayed, lessonsCompleted, puzzlesSolved)
+            }
+        }
+    }
+}
 
 @Composable
-private fun AcademyScreen() {
-    var board by remember { mutableStateOf(startingBoard()) }
-    var selected by remember { mutableStateOf<Int?>(null) }
-    var moveCount by remember { mutableIntStateOf(0) }
-    var whiteTurn by remember { mutableStateOf(true) }
+private fun PlayScreen() {
+    val board = remember { Board() }
+    var revision by remember { mutableIntStateOf(0) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    val legalMoves = remember(revision) { board.legalMoves() }
+    val fen = remember(revision) { board.getFen() }
+    val gameOver = remember(revision) { board.isMated() || board.isStaleMate() || board.isDraw() }
+    val side = remember(revision) { board.getSideToMove().toString() }
+    val legalTargets = remember(revision, selected) {
+        if (selected == null) emptySet()
+        else legalMoves.filter { it.toString().startsWith(selected!!) }.map { it.toString().substring(2, 4) }.toSet()
+    }
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xFFF5F3ED)).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("CHESS MASTERY", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("Academy", color = Ink, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-            }
-            Text("♟", fontSize = 38.sp, color = Forest)
-        }
-        Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("YOUR TRAINING STARTS HERE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Play. Learn. Improve.", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("A personal home for your chess development.", color = Color.DarkGray, fontSize = 13.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("LOCAL CHESS", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(if (gameOver) if (board.isMated()) "Checkmate" else "Draw" else "${side} to move", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(if (board.isKingAttacked()) "King is in check" else "Select a piece, then a legal destination", color = Color.DarkGray, fontSize = 12.sp)
+                }
+                OutlinedButton(onClick = { board.loadFromFen(com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition); selected = null; revision++ }) {
+                    Text("New game")
+                }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Practice board", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
-                Text(if (whiteTurn) "White to move" else "Black to move", color = Forest)
-            }
-            Text("Moves: $moveCount", color = Color.DarkGray)
-        }
-        Column(Modifier.fillMaxWidth()) {
-            repeat(8) { rank ->
-                Row(Modifier.fillMaxWidth()) {
-                    repeat(8) { file ->
-                        val index = rank * 8 + file
-                        val piece = board[index]
+
+        Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            repeat(8) { row ->
+                Row(Modifier.weight(1f)) {
+                    repeat(8) { col ->
+                        val square = "${'a' + col}${8 - row}"
+                        val piece = board.getPiece(Square.valueOf(square.uppercase()))
+                        val symbol = if (piece == Piece.NONE) "" else piece.getFanSymbol()
+                        val isSelected = selected == square
+                        val isTarget = square in legalTargets
                         Box(
-                            Modifier.weight(1f).aspectRatio(1f)
-                                .background(if (selected == index) Color(0xFFE6C45D) else if ((rank + file) % 2 == 0) Cream else Forest)
-                                .border(0.4.dp, Color(0x33202A24))
+                            Modifier.weight(1f).fillMaxHeight()
+                                .background(when { isSelected -> Color(0xFFE5C35C); (row + col) % 2 == 0 -> Cream; else -> Forest })
+                                .border(0.35.dp, Color(0x33202A24))
                                 .clickable {
+                                    if (gameOver) return@clickable
                                     if (selected == null) {
-                                        val isWhitePiece = piece in listOf("♙","♘","♗","♖","♕","♔")
-                                        if (piece.isNotEmpty() && isWhitePiece == whiteTurn) selected = index
+                                        if (legalMoves.any { it.toString().startsWith(square) }) selected = square
                                     } else {
-                                        val from = selected!!
-                                        if (from != index && board[index].isEmpty()) {
-                                            val next = board.toMutableList()
-                                            next[index] = next[from]
-                                            next[from] = ""
-                                            board = next
-                                            moveCount++
-                                            whiteTurn = !whiteTurn
+                                        val candidate = legalMoves.firstOrNull {
+                                            it.toString().startsWith(selected!!) &&
+                                            it.toString().substring(2, 4) == square &&
+                                            (it.toString().length == 4 || it.toString().endsWith("q"))
                                         }
-                                        selected = null
+                                        if (candidate != null && board.doMove(candidate, true)) {
+                                            revision++
+                                            selected = null
+                                        } else if (legalMoves.any { it.toString().startsWith(square) }) {
+                                            selected = square
+                                        } else {
+                                            selected = null
+                                        }
                                     }
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(piece, fontSize = 27.sp, color = if (piece in listOf("♙","♘","♗","♖","♕","♔")) Color.White else Ink)
+                            if (symbol.isNotEmpty()) Text(symbol, fontSize = 28.sp)
+                            if (isTarget && symbol.isEmpty()) Box(Modifier.size(10.dp).background(Color(0x88505A50), RoundedCornerShape(50)))
+                            if (col == 0) Text("${8-row}", Modifier.align(Alignment.TopStart).padding(2.dp), color = if (row % 2 == 0) Forest else Cream, fontSize = 8.sp)
+                            if (row == 7) Text("${'a'+col}", Modifier.align(Alignment.BottomEnd).padding(2.dp), color = if (col % 2 == 0) Forest else Cream, fontSize = 8.sp)
                         }
                     }
                 }
             }
         }
+
         Text(
-            "Early prototype: this board demonstrates the interface and piece selection. Legal chess rules and computer play are not implemented yet.",
-            color = Color(0xFF6B6258), fontSize = 11.sp
+            "Legal moves are validated locally. Castling, en passant, promotion and check rules come from the chess rules library.",
+            color = Color(0xFF6B6258), fontSize = 10.sp
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = { board = startingBoard(); selected = null; moveCount = 0; whiteTurn = true }, modifier = Modifier.weight(1f)) {
-                Text("Reset board")
+        Text("Computer opponent / Stockfish is the next engine milestone.", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { if (board.undoMove()) { revision++; selected = null } }, modifier = Modifier.weight(1f)) { Text("Undo") }
+            OutlinedButton(onClick = { selected = null }, modifier = Modifier.weight(1f)) { Text("Clear selection") }
+        }
+        Text("FEN: ${fen.take(48)}…", color = Color.Gray, fontSize = 9.sp)
+    }
+}
+
+@Composable
+private fun LearnScreen(
+    selectedLesson: Int,
+    onSelect: (Int) -> Unit,
+    onComplete: () -> Unit,
+    completed: Boolean
+) {
+    if (selectedLesson >= 0) {
+        val lesson = academyLessons[selectedLesson]
+        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(onClick = { onSelect(-1) }) { Text("← All lessons") }
+            Text(lesson.opening.uppercase(), color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(lesson.title, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text(lesson.objective, color = Color.DarkGray, fontSize = 15.sp)
+            Text("KEY IDEAS", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            lesson.keyIdeas.forEachIndexed { i, idea ->
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${i+1}.", color = Forest, fontWeight = FontWeight.Bold)
+                    Text(idea, color = Ink)
+                }
             }
-            OutlinedButton(onClick = { selected = null }, modifier = Modifier.weight(1f)) {
-                Text("Cancel")
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("MODEL LINE", color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text(lesson.moves, color = Ink, fontSize = 15.sp)
+                }
             }
+            Button(onClick = onComplete, enabled = !completed, modifier = Modifier.fillMaxWidth()) {
+                Text(if (completed) "Lesson completed ✓" else "Mark lesson complete")
+            }
+        }
+    } else {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { Text("Your opening repertoire", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
+            item { Text("Four structured courses built around your chosen openings.", color = Color.DarkGray, fontSize = 13.sp) }
+            itemsIndexed(academyLessons) { index, lesson ->
+                Card(
+                    Modifier.fillMaxWidth().clickable { onSelect(index) },
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(lesson.opening, color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(lesson.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text(lesson.objective, color = Color.DarkGray, fontSize = 12.sp)
+                        Text("Open lesson →", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class TrainingPuzzle(val theme: String, val question: String, val options: List<String>, val answer: Int, val explanation: String)
+
+private val trainingPuzzles = listOf(
+    TrainingPuzzle("TACTICAL VISION", "What is a fork?", listOf("One piece attacks two or more enemy pieces at once", "A move that blocks a file", "A king-side pawn structure"), 0, "A fork creates two or more threats with one move. The opponent usually cannot answer all threats at once."),
+    TrainingPuzzle("KING SAFETY", "Which is usually the safest way to protect your king in the opening?", listOf("Move the same piece repeatedly", "Castle after developing", "Bring the queen out immediately"), 1, "Castling normally places the king safer and connects the rooks. Always check whether castling is legal and tactically safe."),
+    TrainingPuzzle("CALCULATION", "When your opponent makes a move, what should you check first?", listOf("Only your planned attack", "Checks, captures and threats for both sides", "Whether you can move a rook"), 1, "Start by identifying the opponent's threats, then examine forcing moves: checks, captures and threats.")
+)
+
+@Composable
+private fun PuzzleScreen(index: Int, answered: Boolean, correct: Boolean, onAnswer: (Boolean) -> Unit, onNext: () -> Unit) {
+    val puzzle = trainingPuzzles[index]
+    var chosen by remember(index) { mutableIntStateOf(-1) }
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("TACTICAL TRAINING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("Puzzle ${index + 1} of ${trainingPuzzles.size}", color = Color.DarkGray, fontSize = 12.sp)
+        Text(puzzle.theme, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(puzzle.question, color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        puzzle.options.forEachIndexed { optionIndex, option ->
+            Card(
+                Modifier.fillMaxWidth().clickable(enabled = !answered) { chosen = optionIndex },
+                colors = CardDefaults.cardColors(containerColor = if (chosen == optionIndex) Color(0xFFE4EDE5) else Color.White)
+            ) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = chosen == optionIndex, onClick = { chosen = optionIndex }, enabled = !answered)
+                    Text(option, color = Ink, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+        Button(onClick = { if (chosen >= 0) onAnswer(chosen == puzzle.answer) }, enabled = chosen >= 0 && !answered, modifier = Modifier.fillMaxWidth()) {
+            Text("Check answer")
+        }
+        if (answered) {
+            Text(if (correct) "Correct! Well done." else "Not quite. Review the idea below.", color = if (correct) Forest else Color(0xFF9B4B36), fontWeight = FontWeight.Bold)
+            Text(puzzle.explanation, color = Ink)
+            Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Next exercise") }
+        }
+    }
+}
+
+@Composable
+private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int) {
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Your progress", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Your training totals are stored on this device.", color = Color.DarkGray, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProgressCard("Games", games, Modifier.weight(1f))
+            ProgressCard("Lessons", lessons, Modifier.weight(1f))
+            ProgressCard("Puzzles", puzzles, Modifier.weight(1f))
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Training plan", color = Forest, fontWeight = FontWeight.Bold)
+                Text("1. Study one opening lesson.", color = Ink)
+                Text("2. Solve a few tactical exercises.", color = Ink)
+                Text("3. Play a slow game and review your decisions.", color = Ink)
+                Text("4. Repeat regularly and track your improvement.", color = Ink)
+            }
+        }
+        Text("More detailed rating, accuracy, streaks and game-history charts will be added as the game-record system is completed.", color = Color.DarkGray, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun ProgressCard(label: String, value: Int, modifier: Modifier = Modifier) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(value.toString(), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text(label, color = Color.DarkGray, fontSize = 11.sp)
         }
     }
 }
