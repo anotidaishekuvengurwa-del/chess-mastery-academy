@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.github.bhlangonijr.chesslib.Board
 import com.github.bhlangonijr.chesslib.Piece
 import com.github.bhlangonijr.chesslib.Square
+import com.github.bhlangonijr.chesslib.move.Move
 
 private val Forest = Color(0xFF527A63)
 private val Cream = Color(0xFFE9DDC8)
@@ -113,6 +114,7 @@ private fun PlayScreen() {
     var moveLog by remember { mutableStateOf(gamePrefs.getString("current_moves", "").orEmpty().split("|").filter { it.isNotBlank() }) }
     var revision by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
+    var promotionMoves by remember { mutableStateOf<List<Move>>(emptyList()) }
     val legalMoves = remember(revision) { board.legalMoves() }
     val fen = remember(revision) { board.getFen() }
     val gameOver = remember(revision) { board.isMated() || board.isStaleMate() || board.isDraw() }
@@ -169,12 +171,13 @@ private fun PlayScreen() {
                                     if (selected == null) {
                                         if (legalMoves.any { it.toString().startsWith(square) }) selected = square
                                     } else {
-                                        val candidate = legalMoves.firstOrNull {
-                                            it.toString().startsWith(selected!!) &&
-                                            it.toString().substring(2, 4) == square &&
-                                            (it.toString().length == 4 || it.toString().endsWith("q"))
+                                        val candidates = legalMoves.filter {
+                                            it.toString().startsWith(selected!!) && it.toString().substring(2, 4) == square
                                         }
-                                        if (candidate != null && board.doMove(candidate, true)) {
+                                        val candidate = candidates.firstOrNull()
+                                        if (candidates.size > 1 && candidates.any { it.toString().length > 4 }) {
+                                            promotionMoves = candidates
+                                        } else if (candidate != null && board.doMove(candidate, true)) {
                                             moveLog = moveLog + candidate.toString()
                                             gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", moveLog.joinToString("|")).apply()
                                             revision++
@@ -216,6 +219,28 @@ private fun PlayScreen() {
         Text("Moves: ${moveLog.size}", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Text(if (moveLog.isEmpty()) "No moves yet" else moveLog.takeLast(8).joinToString("  "), color = Color.Gray, fontSize = 10.sp)
         Text("FEN: ${fen.take(48)}…", color = Color.Gray, fontSize = 9.sp)
+    }
+    if (promotionMoves.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { promotionMoves = emptyList() },
+            title = { Text("Choose promotion piece") },
+            text = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    promotionMoves.forEach { move ->
+                        TextButton(onClick = {
+                            if (board.doMove(move, true)) {
+                                moveLog = moveLog + move.toString()
+                                gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", moveLog.joinToString("|")).apply()
+                                revision++
+                                selected = null
+                            }
+                            promotionMoves = emptyList()
+                        }) { Text(move.toString().last().uppercase()) }
+                    }
+                }
+            },
+            confirmButton = {}
+        )
     }
 }
 
