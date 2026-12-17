@@ -325,10 +325,10 @@ private fun LearnScreen(
     }
 }
 
-private data class TrainingPuzzle(val theme: String, val question: String, val options: List<String>, val answer: Int, val explanation: String)
+private data class TrainingPuzzle(val theme: String, val question: String, val options: List<String>, val answer: Int, val explanation: String, val fen: String? = null)
 
 private val trainingPuzzles = listOf(
-    TrainingPuzzle("TACTICAL VISION", "What is a fork?", listOf("One piece attacks two or more enemy pieces at once", "A move that blocks a file", "A king-side pawn structure"), 0, "A fork creates two or more threats with one move. The opponent usually cannot answer all threats at once."),
+    TrainingPuzzle("MATE IN ONE", "White to move. Find the forced checkmate.", listOf("Qg7#", "Kf7", "Qf7+"), 0, "Qg7 is checkmate: the queen checks the king on h8, while the white king on f6 protects g7 and covers the escape squares.", "7k/8/5KQ1/8/8/8/8/8 w - - 0 1"),
     TrainingPuzzle("KING SAFETY", "Which is usually the safest way to protect your king in the opening?", listOf("Move the same piece repeatedly", "Castle after developing", "Bring the queen out immediately"), 1, "Castling normally places the king safer and connects the rooks. Always check whether castling is legal and tactically safe."),
     TrainingPuzzle("CALCULATION", "When your opponent makes a move, what should you check first?", listOf("Only your planned attack", "Checks, captures and threats for both sides", "Whether you can move a rook"), 1, "Start by identifying the opponent's threats, then examine forcing moves: checks, captures and threats.")
 )
@@ -342,6 +342,22 @@ private fun PuzzleScreen(index: Int, answered: Boolean, correct: Boolean, onAnsw
         Text("Puzzle ${index + 1} of ${trainingPuzzles.size}", color = Color.DarkGray, fontSize = 12.sp)
         Text(puzzle.theme, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text(puzzle.question, color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        if (puzzle.fen != null) {
+            val puzzleBoard = remember(index) { Board().also { it.loadFromFen(puzzle.fen) } }
+            Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                repeat(8) { row ->
+                    Row(Modifier.weight(1f)) {
+                        repeat(8) { col ->
+                            val sq = "${'a' + col}${8 - row}"
+                            val pc = puzzleBoard.getPiece(Square.valueOf(sq.uppercase()))
+                            Box(Modifier.weight(1f).fillMaxHeight().background(if ((row + col) % 2 == 0) Cream else Forest), contentAlignment = Alignment.Center) {
+                                if (pc != Piece.NONE) Text(pc.getFanSymbol(), fontSize = 28.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         puzzle.options.forEachIndexed { optionIndex, option ->
             Card(
                 Modifier.fillMaxWidth().clickable(enabled = !answered) { chosen = optionIndex },
