@@ -109,7 +109,7 @@ private fun PlayScreen() {
     val context = LocalContext.current
     val gamePrefs = remember { context.getSharedPreferences("academy_games", 0) }
     val savedFen = remember { gamePrefs.getString("current_fen", null) }
-    val board = remember { Board() }.also { if (savedFen != null && it.getFen() != savedFen) runCatching { it.loadFromFen(savedFen) } }
+    val board = remember { Board().also { if (savedFen != null) runCatching { it.loadFromFen(savedFen) } } }
     var moveLog by remember { mutableStateOf(gamePrefs.getString("current_moves", "").orEmpty().split("|").filter { it.isNotBlank() }) }
     var revision by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
