@@ -118,7 +118,7 @@ private fun PlayScreen() {
     var selected by remember { mutableStateOf<String?>(null) }
     var promotionMoves by remember { mutableStateOf<List<Move>>(emptyList()) }
     var computerEnabled by remember { mutableStateOf(true) }
-    var computerElo by remember { mutableIntStateOf(1200) }
+    var computerElo by remember { mutableIntStateOf(1400) }
     var engineThinking by remember { mutableStateOf(false) }
     val legalMoves = remember(revision) { board.legalMoves() }
     val fen = remember(revision) { board.getFen() }
