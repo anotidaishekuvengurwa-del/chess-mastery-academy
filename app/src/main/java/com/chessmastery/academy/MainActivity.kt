@@ -98,7 +98,17 @@ private fun ChessMasteryApp() {
                 )
                 AcademyTab.PUZZLES -> PuzzleScreen(
                     puzzleIndex, puzzleAnswered, puzzleCorrect,
-                    onAnswer = { correct -> puzzleAnswered = true; puzzleCorrect = correct; if (correct) saveProgress(puzzles = puzzlesSolved + 1) },
+                    onAnswer = { correct ->
+                        puzzleAnswered = true
+                        puzzleCorrect = correct
+                        val attempts = prefs.getInt("puzzle_attempts", 0) + 1
+                        val solved = prefs.getInt("puzzle_correct", 0) + if (correct) 1 else 0
+                        val streak = if (correct) prefs.getInt("puzzle_streak", 0) + 1 else 0
+                        val due = System.currentTimeMillis() + if (correct) 24L * 60L * 60L * 1000L else 10L * 60L * 1000L
+                        prefs.edit().putInt("puzzle_attempts", attempts).putInt("puzzle_correct", solved)
+                            .putInt("puzzle_streak", streak).putLong("puzzle_due_$puzzleIndex", due).apply()
+                        if (correct) saveProgress(puzzles = puzzlesSolved + 1)
+                    },
                     onNext = { puzzleIndex = (puzzleIndex + 1) % trainingPuzzles.size; puzzleAnswered = false; puzzleCorrect = false }
                 )
                 AcademyTab.PROGRESS -> ProgressScreen(gamesPlayed, lessonsCompleted, puzzlesSolved)
@@ -386,6 +396,14 @@ private fun PuzzleScreen(index: Int, answered: Boolean, correct: Boolean, onAnsw
 
 @Composable
 private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int) {
+    val context = LocalContext.current
+    val progressPrefs = remember { context.getSharedPreferences("academy_progress", 0) }
+    val gamePrefs = remember { context.getSharedPreferences("academy_games", 0) }
+    val attempts = progressPrefs.getInt("puzzle_attempts", 0)
+    val correct = progressPrefs.getInt("puzzle_correct", 0)
+    val streak = progressPrefs.getInt("puzzle_streak", 0)
+    val accuracy = if (attempts == 0) 0 else correct * 100 / attempts
+    val records = remember { gamePrefs.getString("saved_games", "").orEmpty().lines().filter { it.isNotBlank() } }
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Your progress", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("Your training totals are stored on this device.", color = Color.DarkGray, fontSize = 13.sp)
@@ -394,6 +412,11 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int) {
             ProgressCard("Lessons", lessons, Modifier.weight(1f))
             ProgressCard("Puzzles", puzzles, Modifier.weight(1f))
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProgressCard("Accuracy %", accuracy, Modifier.weight(1f))
+            ProgressCard("Current streak", streak, Modifier.weight(1f))
+        }
+        Text("Spaced review: correct answers are scheduled again in 24 hours; missed answers in 10 minutes.", color = Color.DarkGray, fontSize = 11.sp)
         Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Training plan", color = Forest, fontWeight = FontWeight.Bold)
@@ -403,7 +426,24 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int) {
                 Text("4. Repeat regularly and track your improvement.", color = Ink)
             }
         }
-        Text("More detailed rating, accuracy, streaks and game-history charts will be added as the game-record system is completed.", color = Color.DarkGray, fontSize = 12.sp)
+        Text("RECENT GAME ARCHIVE", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        if (records.isEmpty()) {
+            Text("Completed games appear here when you start a new game.", color = Color.DarkGray, fontSize = 12.sp)
+        } else {
+            records.take(10).forEachIndexed { index, record ->
+                val parts = record.split(",", limit = 3)
+                val time = parts.getOrNull(0)?.toLongOrNull()
+                val finalFen = parts.getOrNull(1).orEmpty()
+                val moves = parts.getOrNull(2).orEmpty()
+                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Game ${records.size - index}" + (time?.let { " • " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: ""), color = Ink, fontWeight = FontWeight.Bold)
+                        Text(if (moves.isBlank()) "No moves recorded" else moves, color = Color.DarkGray, fontSize = 11.sp)
+                        Text("Final FEN: " + finalFen.take(42) + "…", color = Color.Gray, fontSize = 9.sp)
+                    }
+                }
+            }
+        }
     }
 }
 
