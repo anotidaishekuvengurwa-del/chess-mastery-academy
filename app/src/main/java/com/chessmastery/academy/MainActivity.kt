@@ -23,6 +23,8 @@ import com.github.bhlangonijr.chesslib.Board
 import com.github.bhlangonijr.chesslib.Piece
 import com.github.bhlangonijr.chesslib.Square
 import com.github.bhlangonijr.chesslib.move.Move
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val Forest = Color(0xFF527A63)
 private val Cream = Color(0xFFE9DDC8)
@@ -115,6 +117,9 @@ private fun PlayScreen() {
     var revision by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
     var promotionMoves by remember { mutableStateOf<List<Move>>(emptyList()) }
+    var computerEnabled by remember { mutableStateOf(true) }
+    var computerElo by remember { mutableIntStateOf(1200) }
+    var engineThinking by remember { mutableStateOf(false) }
     val legalMoves = remember(revision) { board.legalMoves() }
     val fen = remember(revision) { board.getFen() }
     val gameOver = remember(revision) { board.isMated() || board.isStaleMate() || board.isDraw() }
@@ -122,6 +127,21 @@ private fun PlayScreen() {
     val legalTargets = remember(revision, selected) {
         if (selected == null) emptySet()
         else legalMoves.filter { it.toString().startsWith(selected!!) }.map { it.toString().substring(2, 4) }.toSet()
+    }
+
+    LaunchedEffect(revision, computerEnabled) {
+        if (computerEnabled && side == "BLACK" && !gameOver && promotionMoves.isEmpty()) {
+            engineThinking = true
+            val position = fen
+            val uci = withContext(Dispatchers.IO) { StockfishEngine.bestMove(context, position, computerElo) }
+            val engineMove = legalMoves.firstOrNull { it.toString() == uci }
+            if (engineMove != null && board.doMove(engineMove, true)) {
+                moveLog = moveLog + engineMove.toString()
+                gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", moveLog.joinToString("|")).apply()
+                revision++
+            }
+            engineThinking = false
+        }
     }
 
     Column(
@@ -201,6 +221,15 @@ private fun PlayScreen() {
             }
         }
 
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Play against Stockfish", modifier = Modifier.weight(1f), color = Ink, fontWeight = FontWeight.SemiBold)
+            Switch(checked = computerEnabled, onCheckedChange = { computerEnabled = it })
+        }
+        if (computerEnabled) {
+            Text("Computer strength: $computerElo Elo", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Slider(value = computerElo.toFloat(), onValueChange = { computerElo = it.toInt() }, valueRange = 1320f..2400f)
+        }
+        if (engineThinking) Text("Stockfish is thinking…", color = Forest, fontWeight = FontWeight.Bold)
         Text(
             "Legal moves are validated locally. Castling, en passant, promotion and check rules come from the chess rules library.",
             color = Color(0xFF6B6258), fontSize = 10.sp
