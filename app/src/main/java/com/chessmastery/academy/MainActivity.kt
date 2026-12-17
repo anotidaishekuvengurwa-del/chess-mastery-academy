@@ -55,6 +55,7 @@ private fun ChessMasteryApp() {
     var puzzleIndex by remember { mutableIntStateOf(0) }
     var puzzleAnswered by remember { mutableStateOf(false) }
     var puzzleCorrect by remember { mutableStateOf(false) }
+    var replayRecord by remember { mutableStateOf<String?>(null) }
 
     fun saveProgress(games: Int = gamesPlayed, lessons: Int = lessonsCompleted, puzzles: Int = puzzlesSolved) {
         gamesPlayed = games
@@ -111,9 +112,12 @@ private fun ChessMasteryApp() {
                     },
                     onNext = { puzzleIndex = (puzzleIndex + 1) % trainingPuzzles.size; puzzleAnswered = false; puzzleCorrect = false }
                 )
-                AcademyTab.PROGRESS -> ProgressScreen(gamesPlayed, lessonsCompleted, puzzlesSolved)
+                AcademyTab.PROGRESS -> ProgressScreen(gamesPlayed, lessonsCompleted, puzzlesSolved, onReplay = { replayRecord = it })
             }
         }
+    }
+    replayRecord?.let { record ->
+        GameReplayDialog(record = record, onDismiss = { replayRecord = null })
     }
 }
 
@@ -403,7 +407,7 @@ private fun PuzzleScreen(index: Int, answered: Boolean, correct: Boolean, onAnsw
 }
 
 @Composable
-private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int) {
+private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (String) -> Unit) {
     val context = LocalContext.current
     val progressPrefs = remember { context.getSharedPreferences("academy_progress", 0) }
     val gamePrefs = remember { context.getSharedPreferences("academy_games", 0) }
@@ -448,6 +452,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int) {
                         Text("Game ${records.size - index}" + (time?.let { " • " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: ""), color = Ink, fontWeight = FontWeight.Bold)
                         Text(if (moves.isBlank()) "No moves recorded" else moves, color = Color.DarkGray, fontSize = 11.sp)
                         Text("Final FEN: " + finalFen.take(42) + "…", color = Color.Gray, fontSize = 9.sp)
+                        TextButton(onClick = { onReplay(record) }) { Text("Replay game →", color = Forest) }
                     }
                 }
             }
@@ -463,4 +468,60 @@ private fun ProgressCard(label: String, value: Int, modifier: Modifier = Modifie
             Text(label, color = Color.DarkGray, fontSize = 11.sp)
         }
     }
+}
+
+
+@Composable
+private fun GameReplayDialog(record: String, onDismiss: () -> Unit) {
+    val parts = record.split(",", limit = 3)
+    val moveList = remember(record) { parts.getOrNull(2).orEmpty().split(Regex("\\s+")).filter { it.isNotBlank() } }
+    var ply by remember(record) { mutableIntStateOf(0) }
+    val replayBoard = remember(record, ply) {
+        Board().also { position ->
+            moveList.take(ply).forEach { uci ->
+                val legal = position.legalMoves().firstOrNull { it.toString() == uci }
+                if (legal != null) position.doMove(legal, true)
+            }
+        }
+    }
+    val date = parts.getOrNull(0)?.toLongOrNull()?.let {
+        java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it))
+    } ?: "Saved game"
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Game replay") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(date, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Move $ply of ${moveList.size}", color = Color.DarkGray, fontSize = 12.sp)
+                Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                    repeat(8) { row ->
+                        Row(Modifier.weight(1f)) {
+                            repeat(8) { col ->
+                                val square = "${'a' + col}${8 - row}"
+                                val piece = replayBoard.getPiece(Square.valueOf(square.uppercase()))
+                                Box(
+                                    Modifier.weight(1f).fillMaxHeight()
+                                        .background(if ((row + col) % 2 == 0) Cream else Forest),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (piece != Piece.NONE) Text(piece.getFanSymbol(), fontSize = 24.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { ply = 0 }, enabled = ply > 0, modifier = Modifier.weight(1f)) { Text("Start") }
+                    OutlinedButton(onClick = { ply = (ply - 1).coerceAtLeast(0) }, enabled = ply > 0, modifier = Modifier.weight(1f)) { Text("Previous") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { ply = (ply + 1).coerceAtMost(moveList.size) }, enabled = ply < moveList.size, modifier = Modifier.weight(1f)) { Text("Next") }
+                    OutlinedButton(onClick = { ply = moveList.size }, enabled = ply < moveList.size, modifier = Modifier.weight(1f)) { Text("End") }
+                }
+                Text(if (ply == 0) "Starting position" else "Last move: ${moveList[ply - 1]}", color = Color.DarkGray, fontSize = 11.sp)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
 }
