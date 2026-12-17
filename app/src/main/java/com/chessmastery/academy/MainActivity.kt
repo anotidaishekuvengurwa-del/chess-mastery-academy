@@ -106,7 +106,11 @@ private fun ChessMasteryApp() {
 
 @Composable
 private fun PlayScreen() {
-    val board = remember { Board() }
+    val context = LocalContext.current
+    val gamePrefs = remember { context.getSharedPreferences("academy_games", 0) }
+    val savedFen = remember { gamePrefs.getString("current_fen", null) }
+    val board = remember { Board() }.also { if (savedFen != null && it.getFen() != savedFen) runCatching { it.loadFromFen(savedFen) } }
+    var moveLog by remember { mutableStateOf(gamePrefs.getString("current_moves", "").orEmpty().split("|").filter { it.isNotBlank() }) }
     var revision by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
     val legalMoves = remember(revision) { board.legalMoves() }
@@ -129,7 +133,19 @@ private fun PlayScreen() {
                     Text(if (gameOver) if (board.isMated()) "Checkmate" else "Draw" else "${side} to move", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(if (board.isKingAttacked()) "King is in check" else "Select a piece, then a legal destination", color = Color.DarkGray, fontSize = 12.sp)
                 }
-                OutlinedButton(onClick = { board.loadFromFen(com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition); selected = null; revision++ }) {
+                OutlinedButton(onClick = {
+                    if (moveLog.isNotEmpty()) {
+                        val archive = gamePrefs.getString("saved_games", "").orEmpty()
+                        val record = "${System.currentTimeMillis()},${board.getFen()},${moveLog.joinToString(" ")}"
+                        gamePrefs.edit().putString("saved_games", listOf(record, archive).filter { it.isNotBlank() }.take(30).joinToString("\n")).apply()
+                        val p = context.getSharedPreferences("academy_progress", 0)
+                        p.edit().putInt("games", p.getInt("games", 0) + 1).apply()
+                    }
+                    board.loadFromFen(com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition)
+                    moveLog = emptyList()
+                    gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", "").apply()
+                    selected = null; revision++
+                }) {
                     Text("New game")
                 }
             }
@@ -159,6 +175,8 @@ private fun PlayScreen() {
                                             (it.toString().length == 4 || it.toString().endsWith("q"))
                                         }
                                         if (candidate != null && board.doMove(candidate, true)) {
+                                            moveLog = moveLog + candidate.toString()
+                                            gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", moveLog.joinToString("|")).apply()
                                             revision++
                                             selected = null
                                         } else if (legalMoves.any { it.toString().startsWith(square) }) {
@@ -186,9 +204,17 @@ private fun PlayScreen() {
         )
         Text("Computer opponent / Stockfish is the next engine milestone.", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Medium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { if (board.undoMove() != null) { revision++; selected = null } }, modifier = Modifier.weight(1f)) { Text("Undo") }
+            OutlinedButton(onClick = {
+                if (board.undoMove() != null) {
+                    moveLog = moveLog.dropLast(1)
+                    gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", moveLog.joinToString("|")).apply()
+                    revision++; selected = null
+                }
+            }, modifier = Modifier.weight(1f)) { Text("Undo") }
             OutlinedButton(onClick = { selected = null }, modifier = Modifier.weight(1f)) { Text("Clear selection") }
         }
+        Text("Moves: ${moveLog.size}", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(if (moveLog.isEmpty()) "No moves yet" else moveLog.takeLast(8).joinToString("  "), color = Color.Gray, fontSize = 10.sp)
         Text("FEN: ${fen.take(48)}…", color = Color.Gray, fontSize = 9.sp)
     }
 }
