@@ -120,6 +120,7 @@ private fun PlayScreen() {
     var computerEnabled by remember { mutableStateOf(true) }
     var computerElo by remember { mutableIntStateOf(1400) }
     var engineThinking by remember { mutableStateOf(false) }
+    var engineError by remember { mutableStateOf(false) }
     val legalMoves = remember(revision) { board.legalMoves() }
     val fen = remember(revision) { board.getFen() }
     val gameOver = remember(revision) { board.isMated() || board.isStaleMate() || board.isDraw() }
@@ -136,9 +137,12 @@ private fun PlayScreen() {
             val uci = withContext(Dispatchers.IO) { StockfishEngine.bestMove(context, position, computerElo) }
             val engineMove = legalMoves.firstOrNull { it.toString() == uci }
             if (engineMove != null && board.doMove(engineMove, true)) {
+                engineError = false
                 moveLog = moveLog + engineMove.toString()
                 gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", moveLog.joinToString("|")).apply()
                 revision++
+            } else {
+                engineError = true
             }
             engineThinking = false
         }
@@ -230,11 +234,11 @@ private fun PlayScreen() {
             Slider(value = computerElo.toFloat(), onValueChange = { computerElo = it.toInt() }, valueRange = 1320f..2400f)
         }
         if (engineThinking) Text("Stockfish is thinking…", color = Forest, fontWeight = FontWeight.Bold)
+        if (engineError) Text("Stockfish could not start or return a move. Check the installed build and try a new game.", color = Color(0xFF9B4B36), fontSize = 11.sp)
         Text(
             "Legal moves are validated locally. Castling, en passant, promotion and check rules come from the chess rules library.",
             color = Color(0xFF6B6258), fontSize = 10.sp
         )
-        Text("Computer opponent / Stockfish is the next engine milestone.", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Medium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
                 if (board.undoMove() != null) {
