@@ -186,7 +186,7 @@ private fun PlayScreen() {
         )
         Text("Computer opponent / Stockfish is the next engine milestone.", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Medium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { if (board.undoMove()) { revision++; selected = null } }, modifier = Modifier.weight(1f)) { Text("Undo") }
+            OutlinedButton(onClick = { if (board.undoMove() != null) { revision++; selected = null } }, modifier = Modifier.weight(1f)) { Text("Undo") }
             OutlinedButton(onClick = { selected = null }, modifier = Modifier.weight(1f)) { Text("Clear selection") }
         }
         Text("FEN: ${fen.take(48)}…", color = Color.Gray, fontSize = 9.sp)
