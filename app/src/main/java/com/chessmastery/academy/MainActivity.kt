@@ -582,7 +582,6 @@ private fun PlayScreen(resetVersion: Int, onGameCompleted: () -> Unit) {
                     .putString("saved_games", listOf(record, archive).filter { it.isNotBlank() }.take(30).joinToString("\n"))
                     .putString("last_archived_signature", signature)
                     .apply()
-                val progress = context.getSharedPreferences("academy_progress", 0)
                 onGameCompleted()
             }
 
