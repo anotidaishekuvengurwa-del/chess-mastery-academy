@@ -726,11 +726,17 @@ private fun GameReplayDialog(record: String, onDismiss: () -> Unit) {
     val date = parts.getOrNull(0)?.toLongOrNull()?.let {
         java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it))
     } ?: "Saved game"
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val currentFen = replayBoard.getFen()
+    var analysisBusy by remember(record) { mutableStateOf(false) }
+    var analysisText by remember(record) { mutableStateOf<String?>(null) }
+    var analysisFen by remember(record) { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Game replay") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(date, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(result, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text("Move $ply of ${moveList.size}", color = Color.DarkGray, fontSize = 12.sp)
@@ -760,6 +766,30 @@ private fun GameReplayDialog(record: String, onDismiss: () -> Unit) {
                     OutlinedButton(onClick = { ply = moveList.size }, enabled = ply < moveList.size, modifier = Modifier.weight(1f)) { Text("End") }
                 }
                 Text(if (ply == 0) "Starting position" else "Last move: ${moveList[ply - 1]}", color = Color.DarkGray, fontSize = 11.sp)
+                Button(
+                    onClick = {
+                        analysisBusy = true
+                        analysisText = null
+                        analysisFen = currentFen
+                        val positionFen = currentFen
+                        scope.launch {
+                            val resultAnalysis = withContext(Dispatchers.IO) {
+                                StockfishEngine.analyze(context, positionFen, 900)
+                            }
+                            if (analysisFen == positionFen) {
+                                analysisText = resultAnalysis?.let {
+                                    "Evaluation: ${it.evaluation} • depth ${it.depth} • best move: ${it.bestMove ?: "none"}"
+                                } ?: "Stockfish analysis is unavailable in this build."
+                                analysisBusy = false
+                            }
+                        }
+                    },
+                    enabled = !analysisBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (analysisBusy) "Analysing position…" else "Analyse this position") }
+                if (analysisFen == currentFen) {
+                    analysisText?.let { Text(it, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
