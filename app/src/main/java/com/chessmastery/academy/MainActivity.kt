@@ -478,10 +478,11 @@ private fun LearnScreen(
     }
 }
 
-private data class TrainingPuzzle(val theme: String, val question: String, val options: List<String>, val answer: Int, val explanation: String, val fen: String? = null, val expectedMove: String? = null)
+internal data class TrainingPuzzle(val theme: String, val question: String, val options: List<String>, val answer: Int, val explanation: String, val fen: String? = null, val expectedMove: String? = null)
 
-private val trainingPuzzles = listOf(
+internal val trainingPuzzles = listOf(
     TrainingPuzzle("MATE IN ONE", "White to move. Find the forced checkmate.", listOf("Qg7#", "Kf7", "Qf7+"), 0, "Qg7 is checkmate: the queen checks the king on h8, while the white king on f6 protects g7 and covers the escape squares.", "7k/8/5KQ1/8/8/8/8/8 w - - 0 1", "g6g7"),
+    TrainingPuzzle("MATE IN ONE", "White to move. Find the forced checkmate.", listOf("Qg7#", "Qf7+", "Kf7"), 0, "Qg7 is checkmate: the queen gives a diagonal check on h8 and is protected by the king on f6.", "7k/8/5K2/8/6Q1/8/8/8 w - - 0 1", "g4g7"),
     TrainingPuzzle("KING SAFETY", "Which is usually the safest way to protect your king in the opening?", listOf("Move the same piece repeatedly", "Castle after developing", "Bring the queen out immediately"), 1, "Castling normally places the king safer and connects the rooks. Always check whether castling is legal and tactically safe."),
     TrainingPuzzle("CALCULATION", "When your opponent makes a move, what should you check first?", listOf("Only your planned attack", "Checks, captures and threats for both sides", "Whether you can move a rook"), 1, "Start by identifying the opponent's threats, then examine forcing moves: checks, captures and threats."),
     TrainingPuzzle("HANGING PIECES", "You notice an opponent's piece is undefended. What is the best first step?", listOf("Capture it immediately without calculating", "Check whether taking it is safe and what happens next", "Ignore it and attack the king"), 1, "An undefended piece may be tactically protected. Calculate the capture, the opponent's forcing replies and the material outcome before taking it."),
