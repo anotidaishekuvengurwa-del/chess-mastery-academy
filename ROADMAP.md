@@ -48,6 +48,6 @@ The current delivery target is the **offline Android edition**. Online accounts,
 
 Latest source commit: `36e0c6662180a24ee35b387d9469e2794980ed94`
 
-Latest workflow: [Android debug build #114](https://github.com/anotidaishekuvengwa-del/chess-mastery-academy/actions/runs/50239816044) — passed. The workflow runs `gradle :app:testDebugUnitTest`, builds `app-debug.apk`, and uploads it as a 14-day artifact.
+Latest workflow: [Android debug build #114](https://github.com/anotidaishekuvengurwa-del/chess-mastery-academy/actions/runs/50239816044) — passed. The workflow runs `gradle :app:testDebugUnitTest`, builds `app-debug.apk`, and uploads it as a 14-day artifact.
 
 A successful CI run is a development verification gate, not final release approval. Physical-device acceptance remains with the user.
