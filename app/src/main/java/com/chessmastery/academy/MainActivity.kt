@@ -935,6 +935,13 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
             TextButton(onClick = { oldestFirst = !oldestFirst }) {
                 Text(if (oldestFirst) "Showing oldest first • Change order" else "Showing newest first • Change order", color = Forest)
             }
+            if (archiveQuery.isNotBlank() || archiveResultFilter != "All" || oldestFirst) {
+                TextButton(onClick = {
+                    archiveQuery = ""
+                    archiveResultFilter = "All"
+                    oldestFirst = false
+                }) { Text("Clear archive filters and sorting", color = Forest) }
+            }
             OutlinedTextField(
                 value = archiveQuery,
                 onValueChange = { archiveQuery = it },
