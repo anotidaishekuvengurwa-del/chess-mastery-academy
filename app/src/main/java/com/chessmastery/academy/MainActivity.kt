@@ -843,8 +843,17 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
     val records = remember { gamePrefs.getString("saved_games", "").orEmpty().lines().filter { it.isNotBlank() } }
     var archiveQuery by remember { mutableStateOf("") }
     var oldestFirst by remember { mutableStateOf(false) }
+    var archiveResultFilter by remember { mutableStateOf("All") }
     val orderedRecords = if (oldestFirst) records.reversed() else records
-    val filteredRecords = orderedRecords.filter { it.contains(archiveQuery, ignoreCase = true) }
+    val filteredRecords = orderedRecords.filter { record ->
+        val fields = record.split(",", limit = 5)
+        val result = if (fields.size >= 5) fields.getOrNull(3).orEmpty() else "Legacy game"
+        record.contains(archiveQuery, ignoreCase = true) && when (archiveResultFilter) {
+            "Draws" -> result.contains("draw", ignoreCase = true)
+            "Decisive" -> result.contains("wins", ignoreCase = true)
+            else -> true
+        }
+    }
     val outcomes = remember(records) {
         records.mapNotNull { record ->
             val fields = record.split(",", limit = 5)
@@ -893,6 +902,11 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
         if (records.isEmpty()) {
             Text("Completed games appear here when you start a new game.", color = Color.DarkGray, fontSize = 12.sp)
         } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("All", "Decisive", "Draws").forEach { filter ->
+                    FilterChip(selected = archiveResultFilter == filter, onClick = { archiveResultFilter = filter }, label = { Text(filter) })
+                }
+            }
             TextButton(onClick = { oldestFirst = !oldestFirst }) {
                 Text(if (oldestFirst) "Showing oldest first • Change order" else "Showing newest first • Change order", color = Forest)
             }
