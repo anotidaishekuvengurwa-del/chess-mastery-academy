@@ -38,6 +38,19 @@ jobs:
         run: gradle :app:testDebugUnitTest
       - name: Build debug APK
         run: gradle :app:assembleDebug
+      - name: Package complete Android Studio source
+        run: |
+          zip -qr chess-mastery-academy-source.zip . \
+            -x ".git/*" \
+               "app/build/*" \
+               ".gradle/*" \
+               "*/build/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chess-mastery-academy-source
+          path: chess-mastery-academy-source.zip
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: chess-mastery-academy-debug-apk
