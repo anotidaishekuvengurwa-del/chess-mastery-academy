@@ -162,6 +162,22 @@ private fun PlayScreen() {
         else legalMoves.filter { it.toString().startsWith(selected!!) }.map { it.toString().substring(2, 4) }.toSet()
     }
 
+    LaunchedEffect(gameOver, revision) {
+        if (gameOver && moveLog.isNotEmpty()) {
+            val signature = fen + "|" + moveLog.joinToString(" ")
+            if (gamePrefs.getString("last_archived_signature", "") != signature) {
+                val archive = gamePrefs.getString("saved_games", "").orEmpty()
+                val record = "${System.currentTimeMillis()},${fen},${moveLog.joinToString(" ")}"
+                gamePrefs.edit()
+                    .putString("saved_games", listOf(record, archive).filter { it.isNotBlank() }.take(30).joinToString("\n"))
+                    .putString("last_archived_signature", signature)
+                    .apply()
+                val progress = context.getSharedPreferences("academy_progress", 0)
+                progress.edit().putInt("games", progress.getInt("games", 0) + 1).apply()
+            }
+        }
+    }
+
     LaunchedEffect(revision, computerEnabled) {
         if (computerEnabled && side == "BLACK" && !gameOver && promotionMoves.isEmpty()) {
             engineThinking = true
@@ -192,13 +208,6 @@ private fun PlayScreen() {
                     Text(if (board.isKingAttacked()) "King is in check" else "Select a piece, then a legal destination", color = Color.DarkGray, fontSize = 12.sp)
                 }
                 OutlinedButton(onClick = {
-                    if (moveLog.isNotEmpty()) {
-                        val archive = gamePrefs.getString("saved_games", "").orEmpty()
-                        val record = "${System.currentTimeMillis()},${board.getFen()},${moveLog.joinToString(" ")}"
-                        gamePrefs.edit().putString("saved_games", listOf(record, archive).filter { it.isNotBlank() }.take(30).joinToString("\n")).apply()
-                        val p = context.getSharedPreferences("academy_progress", 0)
-                        p.edit().putInt("games", p.getInt("games", 0) + 1).apply()
-                    }
                     board.loadFromFen(com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition)
                     moveLog = emptyList()
                     gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", "").apply()
