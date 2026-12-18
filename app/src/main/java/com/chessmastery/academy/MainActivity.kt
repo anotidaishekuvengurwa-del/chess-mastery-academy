@@ -105,12 +105,26 @@ private fun ChessMasteryApp() {
                         val attempts = prefs.getInt("puzzle_attempts", 0) + 1
                         val solved = prefs.getInt("puzzle_correct", 0) + if (correct) 1 else 0
                         val streak = if (correct) prefs.getInt("puzzle_streak", 0) + 1 else 0
-                        val due = System.currentTimeMillis() + if (correct) 24L * 60L * 60L * 1000L else 10L * 60L * 1000L
+                        val previousSuccesses = prefs.getInt("puzzle_success_$puzzleIndex", 0)
+                        val nextSuccesses = if (correct) previousSuccesses + 1 else 0
+                        val intervalDays = when (nextSuccesses) { 1 -> 1L; 2 -> 3L; 3 -> 7L; else -> 14L }
+                        val due = System.currentTimeMillis() + if (correct) intervalDays * 24L * 60L * 60L * 1000L else 10L * 60L * 1000L
                         prefs.edit().putInt("puzzle_attempts", attempts).putInt("puzzle_correct", solved)
-                            .putInt("puzzle_streak", streak).putLong("puzzle_due_$puzzleIndex", due).apply()
+                            .putInt("puzzle_streak", streak).putInt("puzzle_success_$puzzleIndex", nextSuccesses)
+                            .putLong("puzzle_due_$puzzleIndex", due).apply()
                         if (correct) saveProgress(puzzles = puzzlesSolved + 1)
                     },
-                    onNext = { puzzleIndex = (puzzleIndex + 1) % trainingPuzzles.size; puzzleAnswered = false; puzzleCorrect = false }
+                    onNext = {
+                        val now = System.currentTimeMillis()
+                        val next = trainingPuzzles.indices.filter { it != puzzleIndex }
+                            .minByOrNull { idx ->
+                                val due = prefs.getLong("puzzle_due_$idx", 0L)
+                                if (due <= now) due else due + 365L * 24L * 60L * 60L * 1000L
+                            } ?: ((puzzleIndex + 1) % trainingPuzzles.size)
+                        puzzleIndex = next
+                        puzzleAnswered = false
+                        puzzleCorrect = false
+                    }
                 )
                 AcademyTab.PROGRESS -> ProgressScreen(gamesPlayed, lessonsCompleted, puzzlesSolved, onReplay = { replayRecord = it })
             }
@@ -351,10 +365,10 @@ private fun LearnScreen(
     }
 }
 
-private data class TrainingPuzzle(val theme: String, val question: String, val options: List<String>, val answer: Int, val explanation: String, val fen: String? = null)
+private data class TrainingPuzzle(val theme: String, val question: String, val options: List<String>, val answer: Int, val explanation: String, val fen: String? = null, val expectedMove: String? = null)
 
 private val trainingPuzzles = listOf(
-    TrainingPuzzle("MATE IN ONE", "White to move. Find the forced checkmate.", listOf("Qg7#", "Kf7", "Qf7+"), 0, "Qg7 is checkmate: the queen checks the king on h8, while the white king on f6 protects g7 and covers the escape squares.", "7k/8/5KQ1/8/8/8/8/8 w - - 0 1"),
+    TrainingPuzzle("MATE IN ONE", "White to move. Find the forced checkmate.", listOf("Qg7#", "Kf7", "Qf7+"), 0, "Qg7 is checkmate: the queen checks the king on h8, while the white king on f6 protects g7 and covers the escape squares.", "7k/8/5KQ1/8/8/8/8/8 w - - 0 1", "g6g7"),
     TrainingPuzzle("KING SAFETY", "Which is usually the safest way to protect your king in the opening?", listOf("Move the same piece repeatedly", "Castle after developing", "Bring the queen out immediately"), 1, "Castling normally places the king safer and connects the rooks. Always check whether castling is legal and tactically safe."),
     TrainingPuzzle("CALCULATION", "When your opponent makes a move, what should you check first?", listOf("Only your planned attack", "Checks, captures and threats for both sides", "Whether you can move a rook"), 1, "Start by identifying the opponent's threats, then examine forcing moves: checks, captures and threats.")
 )
@@ -368,23 +382,45 @@ private fun PuzzleScreen(index: Int, answered: Boolean, correct: Boolean, onAnsw
         Text("Puzzle ${index + 1} of ${trainingPuzzles.size}", color = Color.DarkGray, fontSize = 12.sp)
         Text(puzzle.theme, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text(puzzle.question, color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        if (puzzle.fen != null) {
+        if (puzzle.fen != null && puzzle.expectedMove != null) {
+            var selectedSquare by remember(index) { mutableStateOf<String?>(null) }
             val puzzleBoard = remember(index) { Board().also { it.loadFromFen(puzzle.fen) } }
+            val legalPuzzleMoves = remember(index) { puzzleBoard.legalMoves() }
+            val targets = legalPuzzleMoves.filter { selectedSquare != null && it.toString().startsWith(selectedSquare!!) }
+                .map { it.toString().substring(2, 4) }.toSet()
+            Text("Tap the piece you want to move, then tap its destination.", color = Color.DarkGray, fontSize = 12.sp)
             Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
                 repeat(8) { row ->
                     Row(Modifier.weight(1f)) {
                         repeat(8) { col ->
                             val sq = "${'a' + col}${8 - row}"
                             val pc = puzzleBoard.getPiece(Square.valueOf(sq.uppercase()))
-                            Box(Modifier.weight(1f).fillMaxHeight().background(if ((row + col) % 2 == 0) Cream else Forest), contentAlignment = Alignment.Center) {
+                            val active = selectedSquare == sq
+                            Box(
+                                Modifier.weight(1f).fillMaxHeight()
+                                    .background(when { active -> Color(0xFFE5C35C); (row + col) % 2 == 0 -> Cream; else -> Forest })
+                                    .clickable(enabled = !answered) {
+                                        if (selectedSquare == null) {
+                                            if (legalPuzzleMoves.any { it.toString().startsWith(sq) }) selectedSquare = sq
+                                        } else {
+                                            val move = legalPuzzleMoves.firstOrNull {
+                                                it.toString().startsWith(selectedSquare!!) && it.toString().substring(2, 4) == sq
+                                            }
+                                            if (move != null) onAnswer(move.toString() == puzzle.expectedMove)
+                                            else if (legalPuzzleMoves.any { it.toString().startsWith(sq) }) selectedSquare = sq
+                                            else selectedSquare = null
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
                                 if (pc != Piece.NONE) Text(pc.getFanSymbol(), fontSize = 28.sp)
+                                if (sq in targets && pc == Piece.NONE) Box(Modifier.size(10.dp).background(Color(0x88505A50), RoundedCornerShape(50)))
                             }
                         }
                     }
                 }
             }
-        }
-        puzzle.options.forEachIndexed { optionIndex, option ->
+        } else puzzle.options.forEachIndexed { optionIndex, option ->
             Card(
                 Modifier.fillMaxWidth().clickable(enabled = !answered) { chosen = optionIndex },
                 colors = CardDefaults.cardColors(containerColor = if (chosen == optionIndex) Color(0xFFE4EDE5) else Color.White)
@@ -395,8 +431,10 @@ private fun PuzzleScreen(index: Int, answered: Boolean, correct: Boolean, onAnsw
                 }
             }
         }
-        Button(onClick = { if (chosen >= 0) onAnswer(chosen == puzzle.answer) }, enabled = chosen >= 0 && !answered, modifier = Modifier.fillMaxWidth()) {
-            Text("Check answer")
+        if (puzzle.expectedMove == null) {
+            Button(onClick = { if (chosen >= 0) onAnswer(chosen == puzzle.answer) }, enabled = chosen >= 0 && !answered, modifier = Modifier.fillMaxWidth()) {
+                Text("Check answer")
+            }
         }
         if (answered) {
             Text(if (correct) "Correct! Well done." else "Not quite. Review the idea below.", color = if (correct) Forest else Color(0xFF9B4B36), fontWeight = FontWeight.Bold)
