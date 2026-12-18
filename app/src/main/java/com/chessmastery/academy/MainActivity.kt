@@ -841,6 +841,8 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
     val streak = progressPrefs.getInt("puzzle_streak", 0)
     val accuracy = if (attempts == 0) 0 else correct * 100 / attempts
     val records = remember { gamePrefs.getString("saved_games", "").orEmpty().lines().filter { it.isNotBlank() } }
+    var archiveQuery by remember { mutableStateOf("") }
+    val filteredRecords = records.filter { it.contains(archiveQuery, ignoreCase = true) }
     val outcomes = remember(records) {
         records.mapNotNull { record ->
             val fields = record.split(",", limit = 5)
@@ -889,7 +891,18 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
         if (records.isEmpty()) {
             Text("Completed games appear here when you start a new game.", color = Color.DarkGray, fontSize = 12.sp)
         } else {
-            records.take(10).forEachIndexed { index, record ->
+            OutlinedTextField(
+                value = archiveQuery,
+                onValueChange = { archiveQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Search archived games") },
+                placeholder = { Text("Search result or move notation") }
+            )
+            if (filteredRecords.isEmpty()) {
+                Text("No archived games match your search.", color = Color.DarkGray, fontSize = 12.sp)
+            }
+            filteredRecords.take(10).forEachIndexed { index, record ->
                 val parts = record.split(",", limit = 5)
                 val time = parts.getOrNull(0)?.toLongOrNull()
                 val isV2 = parts.size >= 5
