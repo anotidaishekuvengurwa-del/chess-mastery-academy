@@ -662,14 +662,6 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
     }
     val wins = outcomes.count { "wins" in it.lowercase() && "draw" !in it.lowercase() }
     val draws = outcomes.count { "draw" in it.lowercase() }
-    val losses = outcomes.count { outcome ->
-        ("wins" in outcome.lowercase() && "white wins" in outcome.lowercase()) ||
-            ("wins" in outcome.lowercase() && "black wins" in outcome.lowercase())
-    }.let { recordedWins ->
-        // The archive stores the winner, not the player's colour; expose decisive results separately below.
-        0
-    }
-    val decisiveGames = outcomes.count { "wins" in it.lowercase() }
     val totalArchivedMoves = remember(records) {
         records.sumOf { record ->
             val fields = record.split(",", limit = 5)
