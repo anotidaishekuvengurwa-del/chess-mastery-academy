@@ -134,6 +134,7 @@ private fun ChessMasteryApp() {
                     context.getSharedPreferences("academy_games", 0).edit()
                         .putString("current_fen", com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition)
                         .putString("current_moves", "")
+                        .remove("last_archived_signature")
                         .putBoolean("computer_enabled", true)
                         .putString("computer_side", if (userColor == "WHITE") "BLACK" else "WHITE")
                         .apply()
@@ -409,7 +410,7 @@ private fun PlayScreen() {
                 OutlinedButton(onClick = {
                     board.loadFromFen(com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition)
                     moveLog = emptyList()
-                    gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", "").apply()
+                    gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", "").remove("last_archived_signature").apply()
                     selected = null; revision++
                 }, enabled = activeTournamentFixture == null) {
                     Text("New game")
