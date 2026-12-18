@@ -16,7 +16,8 @@ data class TournamentStanding(
     val wins: Int,
     val draws: Int,
     val losses: Int,
-    val points: Int
+    val points: Int,
+    val byes: Int = 0
 )
 
 /**
@@ -99,7 +100,13 @@ object TournamentManager {
             }
             val draws = games.count { it.result == "DRAW" }
             val losses = games.size - wins - draws
-            TournamentStanding(player.id, player.name, games.size, wins, draws, losses, wins * 3 + draws)
+            // In an odd-sized round robin, the player absent from a round receives
+            // one bye point. Byes do not count as played games or wins.
+            val rounds = matches.map { it.round }.distinct()
+            val byes = rounds.count { round ->
+                matches.filter { it.round == round }.none { it.whiteId == player.id || it.blackId == player.id }
+            }
+            TournamentStanding(player.id, player.name, games.size, wins, draws, losses, wins * 3 + draws + byes, byes)
         }.sortedWith(compareByDescending<TournamentStanding> { it.points }
             .thenByDescending { it.wins }
             .thenBy { it.name.lowercase() })
