@@ -257,7 +257,7 @@ private fun LocalPlayerDashboard(playerName: String, ratingGoal: Int, games: Int
     val attempts = prefs.getInt("puzzle_attempts", 0)
     val correct = prefs.getInt("puzzle_correct", 0)
     val accuracy = if (attempts == 0) 0 else correct * 100 / attempts
-    val awards = listOf("First steps" to (games + lessons + puzzles > 0), "Tactical thinker" to (puzzles >= 10), "Dedicated learner" to (lessons >= 5))
+    val awards = listOf("First steps" to (games + lessons + puzzles > 0), "Tactical thinker" to (puzzles >= 10), "Dedicated learner" to (lessons >= 5), "Game explorer" to (games >= 5), "Opening scholar" to (prefs.all.keys.count { it.startsWith("opening_mastered_") && prefs.getBoolean(it, false) } >= 3))
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), colors = CardDefaults.cardColors(containerColor = DeepSurface), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1262,6 +1262,16 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
     Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Performance centre", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
         Text("YOUR TRAINING SCORECARD", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("OVERVIEW", "OPENINGS", "TACTICS", "STRATEGY").forEachIndexed { index, label ->
+                Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(10.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(listOf("◉", "♙", "✦", "♜")[index], color = Forest, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(label, color = MutedText, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            }
+        }
         Text("A clear view of your training habits, game outcomes and tactical consistency.", color = MutedText, fontSize = 13.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf("7D", "30D", "90D", "1Y", "All").forEach { period ->
@@ -1330,7 +1340,8 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
                 }
             }
         }
-        Text("OPENING INTELLIGENCE  /  FROM YOUR GAMES", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+        Text("OPENING PERFORMANCE  /  REPERTOIRE INSIGHTS", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+        Text("Each card groups archived games by the first recorded White move. Use the sample size and result split as a starting point for reviewing your opening choices.", color = MutedText, fontSize = 11.sp)
         Text("Opening families are inferred from the first recorded White move. Results are reported by winning colour, not assumed to be your personal win rate.", color = MutedText, fontSize = 11.sp)
         if (openingInsights.isEmpty()) {
             Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(18.dp)) {
@@ -1366,6 +1377,16 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
             Text("*White-win share is descriptive only; the app does not yet record which colour you played.", color = MutedText, fontSize = 10.sp)
         }
 
+        Text("STRATEGY REVIEW  /  NEXT TRAINING PRIORITIES", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("YOUR POST-GAME CHECKLIST", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("1. Identify the first move where the evaluation or plan changed.", color = MutedText, fontSize = 11.sp)
+                Text("2. Check whether you responded to your opponent’s threat before starting your own plan.", color = MutedText, fontSize = 11.sp)
+                Text("3. Review king safety, loose pieces, pawn breaks and piece activity.", color = MutedText, fontSize = 11.sp)
+                Text("4. Turn one recurring mistake into a focused lesson or puzzle theme.", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
         Text("GAME HISTORY  /  RECENT", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
         if (records.isEmpty()) {
             Text("Completed games appear here when you start a new game.", color = Color.DarkGray, fontSize = 12.sp)
