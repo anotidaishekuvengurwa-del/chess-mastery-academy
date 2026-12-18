@@ -130,11 +130,12 @@ private fun ChessMasteryApp() {
                         puzzleCorrect = false
                     }
                 )
-                AcademyTab.TOURNAMENT -> OfflineTournamentScreen(onPlayFixture = { round, whiteId, blackId ->
+                AcademyTab.TOURNAMENT -> OfflineTournamentScreen(onPlayFixture = { round, whiteId, blackId, userColor ->
                     context.getSharedPreferences("academy_games", 0).edit()
                         .putString("current_fen", com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition)
                         .putString("current_moves", "")
                         .putBoolean("computer_enabled", true)
+                        .putString("computer_side", if (userColor == "WHITE") "BLACK" else "WHITE")
                         .apply()
                     context.getSharedPreferences("academy_tournament", 0).edit()
                         .putString("active_fixture", round.toString() + "," + whiteId + "," + blackId).apply()
@@ -151,7 +152,7 @@ private fun ChessMasteryApp() {
 
 
 @Composable
-private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String) -> Unit) {
+private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("academy_tournament", 0) }
     var names by remember { mutableStateOf(prefs.getString("players", "You|Rival 1|Rival 2|Rival 3").orEmpty().split("|")) }
@@ -207,9 +208,10 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String) -> Unit
                             val black = names.getOrNull(game.blackId.toIntOrNull() ?: -1) ?: "Black"
                             Text(white + " vs " + black, color = Ink, fontSize = 13.sp)
                             if (game.result == null) {
-                                if (game.whiteId == "0") {
-                                    OutlinedButton(onClick = { onPlayFixture(game.round, game.whiteId, game.blackId) }, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Play as White vs Stockfish")
+                                if (game.whiteId == "0" || game.blackId == "0") {
+                                    val userColor = if (game.whiteId == "0") "WHITE" else "BLACK"
+                                    OutlinedButton(onClick = { onPlayFixture(game.round, game.whiteId, game.blackId, userColor) }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("Play as $userColor vs Stockfish")
                                     }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -249,6 +251,7 @@ private fun PlayScreen() {
     var selected by remember { mutableStateOf<String?>(null) }
     var promotionMoves by remember { mutableStateOf<List<Move>>(emptyList()) }
     var computerEnabled by remember { mutableStateOf(gamePrefs.getBoolean("computer_enabled", true)) }
+    var computerSide by remember { mutableStateOf(gamePrefs.getString("computer_side", "BLACK").orEmpty()) }
     var computerElo by remember { mutableIntStateOf(gamePrefs.getInt("computer_elo", 1400).coerceIn(1320, 2400)) }
     var engineThinking by remember { mutableStateOf(false) }
     var engineError by remember { mutableStateOf(false) }
@@ -319,7 +322,7 @@ private fun PlayScreen() {
     }
 
     LaunchedEffect(revision, computerEnabled) {
-        if (computerEnabled && side == "BLACK" && !gameOver && promotionMoves.isEmpty()) {
+        if (computerEnabled && side == computerSide && !gameOver && promotionMoves.isEmpty()) {
             engineThinking = true
             val position = fen
             val uci = withContext(Dispatchers.IO) { StockfishEngine.bestMove(context, position, computerElo) }
@@ -372,7 +375,7 @@ private fun PlayScreen() {
                                 .background(when { isSelected -> Color(0xFFE5C35C); (row + col) % 2 == 0 -> Cream; else -> Forest })
                                 .border(0.35.dp, Color(0x33202A24))
                                 .clickable {
-                                    if (gameOver) return@clickable
+                                    if (gameOver || (computerEnabled && side == computerSide) || engineThinking) return@clickable
                                     if (selected == null) {
                                         if (legalMoves.any { it.toString().startsWith(square) }) selected = square
                                     } else {
@@ -414,6 +417,7 @@ private fun PlayScreen() {
             })
         }
         if (computerEnabled) {
+            Text("You are ${if (computerSide == "BLACK") "White" else "Black"} • Stockfish is $computerSide", color = Color.DarkGray, fontSize = 11.sp)
             Text("Computer strength: $computerElo Elo", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Beginner" to 1320, "Club" to 1600, "Advanced" to 2000, "Expert" to 2400).forEach { (label, rating) ->
