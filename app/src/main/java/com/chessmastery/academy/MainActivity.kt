@@ -34,6 +34,13 @@ private val Cream = Color(0xFFE9DDC8)
 private val Ink = Color(0xFF18241E)
 private val Page = Color(0xFFF5F3ED)
 
+internal fun displaySquare(row: Int, col: Int, flipped: Boolean): String {
+    require(row in 0..7 && col in 0..7)
+    val fileIndex = if (flipped) 7 - col else col
+    val rank = if (flipped) row + 1 else 8 - row
+    return "${'a' + fileIndex}$rank"
+}
+
 private enum class AcademyTab(val label: String, val icon: String) {
     PLAY("Play", "♟"), LEARN("Learn", "▤"), TUTOR("Tutor", "✧"), PUZZLES("Puzzles", "✦"), TOURNAMENT("Tournament", "🏆"), PROGRESS("Progress", "◷")
 }
@@ -423,9 +430,9 @@ private fun PlayScreen() {
             repeat(8) { row ->
                 Row(Modifier.weight(1f)) {
                     repeat(8) { col ->
-                        val fileIndex = if (boardFlipped) 7 - col else col
-                        val rank = if (boardFlipped) row + 1 else 8 - row
-                        val square = "${'a' + fileIndex}$rank"
+                        val square = displaySquare(row, col, boardFlipped)
+                        val fileIndex = square[0] - 'a'
+                        val rank = square.substring(1)
                         val piece = board.getPiece(Square.valueOf(square.uppercase()))
                         val symbol = if (piece == Piece.NONE) "" else piece.getFanSymbol()
                         val isSelected = selected == square
