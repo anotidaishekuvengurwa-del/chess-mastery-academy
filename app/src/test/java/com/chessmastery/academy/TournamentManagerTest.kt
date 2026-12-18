@@ -69,6 +69,20 @@ class TournamentManagerTest {
 
  
     @Test
+    fun oddFieldsOfThreeFiveAndSevenGiveEveryPlayerExactlyOneBye() {
+        listOf(3, 5, 7).forEach { count ->
+            val players = (1..count).map { TournamentPlayer("p$it", "Player $it") }
+            val schedule = TournamentManager.createRoundRobin(players)
+            assertEquals(count * (count - 1) / 2, schedule.size)
+            assertEquals(count, schedule.map { it.round }.distinct().size)
+            schedule.groupBy { it.round }.values.forEach { round ->
+                assertEquals(count - 1, round.flatMap { listOf(it.whiteId, it.blackId) }.distinct().size)
+            }
+            val standings = TournamentManager.standings(players, schedule)
+            assertTrue(standings.all { it.byes == 1 && it.points == 1 })
+        }
+    }
+    @Test
     fun byePointsDoNotCountAsPlayedGames() {
         val players = fourPlayers + TournamentPlayer("e", "Elm")
         val schedule = TournamentManager.createRoundRobin(players)
