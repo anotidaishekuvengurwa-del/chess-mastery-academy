@@ -46,6 +46,9 @@ internal fun displaySquare(row: Int, col: Int, flipped: Boolean): String {
     return "${'a' + fileIndex}$rank"
 }
 
+internal fun completionPercent(completed: Int, total: Int): Int =
+    if (total <= 0) 0 else (completed.coerceIn(0, total) * 100f / total).toInt()
+
 private enum class AcademyTab(val label: String, val icon: String) {
     PLAY("Play", "♟"), LEARN("Learn", "▤"), TUTOR("Tutor", "✧"), PUZZLES("Puzzles", "✦"), TOURNAMENT("Tournament", "🏆"), PROGRESS("Progress", "◷")
 }
@@ -207,7 +210,8 @@ private fun ChessMasteryApp() {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Chess Mastery Academy works offline. Your games, tournament data, puzzle history and learning statistics are stored locally on this device.")
                     Text("Engine and board controls are available from the Play screen. Lesson and puzzle progress is saved automatically.")
-                    Text("App version: Offline training build", color = MutedText, fontSize = 12.sp)
+                    Text("Access: no password is required. All learning levels are available offline; progress is saved on this device.", color = MutedText, fontSize = 12.sp)
+                    Text("App version: 0.2.0", color = MutedText, fontSize = 12.sp)
                 }
             },
             confirmButton = { TextButton(onClick = { settingsOpen = false }) { Text("Close") } },
@@ -257,7 +261,9 @@ private fun LocalPlayerDashboard(playerName: String, ratingGoal: Int, games: Int
     val attempts = prefs.getInt("puzzle_attempts", 0)
     val correct = prefs.getInt("puzzle_correct", 0)
     val accuracy = if (attempts == 0) 0 else correct * 100 / attempts
-    val awards = listOf("First steps" to (games + lessons + puzzles > 0), "Tactical thinker" to (puzzles >= 10), "Dedicated learner" to (lessons >= 5), "Game explorer" to (games >= 5), "Opening scholar" to (prefs.all.keys.count { it.startsWith("opening_mastered_") && prefs.getBoolean(it, false) } >= 3))
+    val masteredOpenings = academyLessons.indices.count { prefs.getBoolean("opening_mastered_$it", false) }
+    val openingCompletion = completionPercent(masteredOpenings, academyLessons.size)
+    val awards = listOf("First steps" to (games + lessons + puzzles > 0), "Tactical thinker" to (puzzles >= 10), "Dedicated learner" to (lessons >= 5), "Game explorer" to (games >= 5), "Opening scholar" to (masteredOpenings >= 3))
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), colors = CardDefaults.cardColors(containerColor = DeepSurface), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -275,6 +281,18 @@ private fun LocalPlayerDashboard(playerName: String, ratingGoal: Int, games: Int
                 DashboardMetric("GAMES", games.toString(), Modifier.weight(1f))
                 DashboardMetric("LESSONS", lessons.toString(), Modifier.weight(1f))
                 DashboardMetric("PUZZLES", puzzles.toString(), Modifier.weight(1f))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("OPENING COURSE COMPLETION", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("$masteredOpenings / ${academyLessons.size} • $openingCompletion%", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                LinearProgressIndicator(
+                    progress = { openingCompletion / 100f },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Forest,
+                    trackColor = CardSurface
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -859,11 +877,17 @@ private fun LearnScreen(
         var repertoireSide by remember { mutableStateOf("WHITE") }
         var selectedFamily by remember { mutableStateOf<String?>(null) }
         var openingSearch by remember { mutableStateOf("") }
+        var levelFilter by remember { mutableStateOf("ALL") }
+        val availableLevels = academyLessons.filter { lesson ->
+            if (repertoireSide == "WHITE") lesson.opening.startsWith("White repertoire")
+            else lesson.opening.startsWith("Black repertoire")
+        }.map { it.level }.distinct().sorted()
         val sideLessons = academyLessons.withIndex().filter { (_, lesson) ->
             val matchesSide = if (repertoireSide == "WHITE") lesson.opening.startsWith("White repertoire")
                 else lesson.opening.startsWith("Black repertoire")
+            val matchesLevel = levelFilter == "ALL" || lesson.level.equals(levelFilter, ignoreCase = true)
             val query = openingSearch.trim()
-            matchesSide && (query.isBlank() || lesson.title.contains(query, true) ||
+            matchesSide && matchesLevel && (query.isBlank() || lesson.title.contains(query, true) ||
                 lesson.opening.contains(query, true) || lesson.objective.contains(query, true) ||
                 lesson.moves.contains(query, true))
         }
@@ -899,8 +923,19 @@ private fun LearnScreen(
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = repertoireSide == "WHITE", onClick = { repertoireSide = "WHITE"; selectedFamily = null }, label = { Text("♙  White") })
-                FilterChip(selected = repertoireSide == "BLACK", onClick = { repertoireSide = "BLACK"; selectedFamily = null }, label = { Text("♟  Black") })
+                FilterChip(selected = repertoireSide == "WHITE", onClick = { repertoireSide = "WHITE"; selectedFamily = null; levelFilter = "ALL" }, label = { Text("♙  White") })
+                FilterChip(selected = repertoireSide == "BLACK", onClick = { repertoireSide = "BLACK"; selectedFamily = null; levelFilter = "ALL" }, label = { Text("♟  Black") })
+            }
+            Text("ACCESS LEVEL", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = levelFilter == "ALL", onClick = { levelFilter = "ALL"; selectedFamily = null }, label = { Text("All levels") })
+                availableLevels.forEach { level ->
+                    FilterChip(
+                        selected = levelFilter.equals(level, ignoreCase = true),
+                        onClick = { levelFilter = level; selectedFamily = null },
+                        label = { Text(level, fontSize = 10.sp) }
+                    )
+                }
             }
             OutlinedTextField(
                 value = openingSearch,
@@ -1180,6 +1215,8 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
     val progressPrefs = remember { context.getSharedPreferences("academy_progress", 0) }
     val gamePrefs = remember { context.getSharedPreferences("academy_games", 0) }
     val displayedGames = progressPrefs.getInt("games", games)
+    val masteredOpenings = academyLessons.indices.count { progressPrefs.getBoolean("opening_mastered_$it", false) }
+    val openingCompletion = completionPercent(masteredOpenings, academyLessons.size)
     val attempts = progressPrefs.getInt("puzzle_attempts", 0)
     val correct = progressPrefs.getInt("puzzle_correct", 0)
     val streak = progressPrefs.getInt("puzzle_streak", 0)
@@ -1284,6 +1321,16 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
             }
         }
         Text(if (statsPeriod == "All") "ALL-TIME PERFORMANCE" else "PERFORMANCE • $statsPeriod", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+        Text("Game results follow the selected period. Puzzle accuracy, streaks and opening mastery are all-time totals.", color = MutedText, fontSize = 10.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("OPENING COURSE COMPLETION", color = MutedText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("$masteredOpenings / ${academyLessons.size} • $openingCompletion%", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                LinearProgressIndicator(progress = { openingCompletion / 100f }, modifier = Modifier.fillMaxWidth(), color = Forest, trackColor = DeepSurface)
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProgressCard("Games", records.size, Modifier.weight(1f))
             ProgressCard("Lessons", lessons, Modifier.weight(1f))
