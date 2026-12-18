@@ -134,7 +134,7 @@ private fun ChessMasteryApp() {
                 LocalPlayerDashboard(profileName, ratingGoal, gamesPlayed, lessonsCompleted, puzzlesSolved, onEditProfile = { profileEditorOpen = true }, onOpenProgress = { tab = AcademyTab.PROGRESS })
             }
             when (tab) {
-                AcademyTab.PLAY -> PlayScreen(offlineResetVersion)
+                AcademyTab.PLAY -> PlayScreen(offlineResetVersion, onGameCompleted = { saveProgress(games = gamesPlayed + 1) })
                 AcademyTab.LEARN -> LearnScreen(
                     selectedLesson, { selectedLesson = it; lessonDone = false },
                     { saveProgress(lessons = lessonsCompleted + 1); lessonDone = true },
@@ -535,7 +535,7 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
 }
 
 @Composable
-private fun PlayScreen(resetVersion: Int) {
+private fun PlayScreen(resetVersion: Int, onGameCompleted: () -> Unit) {
     val context = LocalContext.current
     val gamePrefs = remember { context.getSharedPreferences("academy_games", 0) }
     val tournamentPrefs = remember { context.getSharedPreferences("academy_tournament", 0) }
@@ -551,6 +551,7 @@ private fun PlayScreen(resetVersion: Int) {
     var computerSide by remember(resetVersion) { mutableStateOf(gamePrefs.getString("computer_side", "BLACK").orEmpty()) }
     var computerElo by remember(resetVersion) { mutableIntStateOf(gamePrefs.getInt("computer_elo", 1400).coerceIn(1320, 2400)) }
     var engineThinking by remember { mutableStateOf(false) }
+    var skipComputerTurn by remember { mutableStateOf(false) }
     var engineError by remember { mutableStateOf(false) }
     var analysisText by remember { mutableStateOf<String?>(null) }
     var analysisBusy by remember { mutableStateOf(false) }
@@ -582,7 +583,7 @@ private fun PlayScreen(resetVersion: Int) {
                     .putString("last_archived_signature", signature)
                     .apply()
                 val progress = context.getSharedPreferences("academy_progress", 0)
-                progress.edit().putInt("games", progress.getInt("games", 0) + 1).apply()
+                onGameCompleted()
             }
 
             // Tournament recording is independent of game-archive deduplication.
@@ -620,6 +621,10 @@ private fun PlayScreen(resetVersion: Int) {
 
     LaunchedEffect(revision, computerEnabled, computerSide) {
         if (computerEnabled && side == computerSide && !gameOver && promotionMoves.isEmpty()) {
+            if (skipComputerTurn) {
+                skipComputerTurn = false
+                return@LaunchedEffect
+            }
             engineThinking = true
             val position = fen
             val uci = withContext(Dispatchers.IO) { StockfishEngine.bestMove(context, position, computerElo) }
@@ -737,6 +742,7 @@ private fun PlayScreen(resetVersion: Int) {
                         promotionMoves = emptyList()
                         engineError = false
                         analysisText = null
+                        skipComputerTurn = computerEnabled && board.getSideToMove().toString() == computerSide
                         revision++
                     }
                 },
@@ -808,27 +814,8 @@ private fun PlayScreen(resetVersion: Int) {
             "Legal moves are validated locally. Castling, en passant, promotion and check rules come from the chess rules library.",
             color = Color(0xFF6B6258), fontSize = 10.sp
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
-                val pliesToUndo = if (computerEnabled) 2 else 1
-                var undone = 0
-                repeat(pliesToUndo) {
-                    if (board.undoMove() != null) {
-                        moveLog = moveLog.dropLast(1)
-                        undone++
-                    }
-                }
-                if (undone > 0) {
-                    gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", moveLog.joinToString("|")).apply()
-                    revision++
-                    selected = null
-                }
-            }, enabled = moveLog.isNotEmpty() && !engineThinking, modifier = Modifier.weight(1f)) { Text(if (computerEnabled) "Undo turn" else "Undo") }
-            OutlinedButton(onClick = { selected = null }, modifier = Modifier.weight(1f)) { Text("Clear selection") }
-        }
         Text("Moves: ${moveLog.size}", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Text(if (moveLog.isEmpty()) "No moves yet" else moveLog.takeLast(8).joinToString("  "), color = MutedText, fontSize = 10.sp)
-        Text("FEN: ${fen.take(48)}…", color = Color.Gray, fontSize = 9.sp)
     }
     if (promotionMoves.isNotEmpty()) {
         AlertDialog(
