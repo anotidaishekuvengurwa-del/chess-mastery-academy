@@ -65,6 +65,31 @@ object TournamentManager {
         return matches.toMutableList().also { it[index] = it[index].copy(result = result) }
     }
 
+
+    fun recordFixtureResult(matches: List<TournamentMatch>, round: Int, whiteId: String, blackId: String, result: String): List<TournamentMatch> {
+        require(result in setOf("WHITE_WIN", "BLACK_WIN", "DRAW")) { "Unsupported result." }
+        val index = matches.indexOfFirst { it.round == round && it.whiteId == whiteId && it.blackId == blackId }
+        require(index >= 0) { "Fixture not found." }
+        require(matches[index].result == null) { "This match already has a result." }
+        return matches.toMutableList().also { it[index] = it[index].copy(result = result) }
+    }
+
+    fun restoreResults(matches: List<TournamentMatch>, serialized: String): List<TournamentMatch> {
+        var restored = matches
+        serialized.split(";").filter { it.isNotBlank() }.forEach { row ->
+            val fields = row.split(",")
+            if (fields.size == 4 && fields[3] in setOf("WHITE_WIN", "BLACK_WIN", "DRAW")) {
+                val round = fields[0].toIntOrNull() ?: return@forEach
+                val fixture = restored.firstOrNull { it.round == round && it.whiteId == fields[1] && it.blackId == fields[2] } ?: return@forEach
+                if (fixture.result == null) restored = recordFixtureResult(restored, round, fields[1], fields[2], fields[3])
+            }
+        }
+        return restored
+    }
+
+    fun serializeResults(matches: List<TournamentMatch>): String =
+        matches.joinToString(";") { it.round.toString() + "," + it.whiteId + "," + it.blackId + "," + it.result.orEmpty() }
+
     fun standings(players: List<TournamentPlayer>, matches: List<TournamentMatch>): List<TournamentStanding> {
         return players.map { player ->
             val games = matches.filter { it.result != null && (it.whiteId == player.id || it.blackId == player.id) }
