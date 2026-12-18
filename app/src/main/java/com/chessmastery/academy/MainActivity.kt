@@ -191,7 +191,10 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
         if (!created) {
             Text("PLAYER NAMES", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             names.forEachIndexed { i, name ->
-                OutlinedTextField(value = name, onValueChange = { value -> names = names.toMutableList().also { it[i] = value } }, label = { Text("Player " + (i + 1)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(value = name, onValueChange = { value -> names = names.toMutableList().also { it[i] = value } }, label = { Text("Player " + (i + 1)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { names = names.toMutableList().also { it.removeAt(i) } }, enabled = names.size > 2) { Text("Remove") }
+                }
             }
             Button(onClick = { if (names.size < 8) names = names + ("Player " + (names.size + 1)) }, enabled = names.size < 8, modifier = Modifier.fillMaxWidth()) { Text("Add player") }
             Button(onClick = { create() }, enabled = names.size >= 2 && names.all { it.isNotBlank() }, modifier = Modifier.fillMaxWidth()) { Text("Create tournament") }
