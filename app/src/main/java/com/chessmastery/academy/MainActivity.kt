@@ -852,8 +852,9 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
     var archiveQuery by remember { mutableStateOf("") }
     var oldestFirst by remember { mutableStateOf(false) }
     var archiveResultFilter by remember { mutableStateOf("All") }
-    val orderedRecords = if (oldestFirst) records.reversed() else records
-    val filteredRecords = orderedRecords.filter { record ->
+    val orderedArchiveEntries = records.mapIndexed { originalIndex, record -> originalIndex to record }
+        .let { entries -> if (oldestFirst) entries.reversed() else entries }
+    val filteredRecords = orderedArchiveEntries.filter { (_, record) ->
         val fields = record.split(",", limit = 5)
         val result = if (fields.size >= 5) fields.getOrNull(3).orEmpty() else "Legacy game"
         record.contains(archiveQuery, ignoreCase = true) && when (archiveResultFilter) {
@@ -929,7 +930,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
             if (filteredRecords.isEmpty()) {
                 Text("No archived games match your search.", color = Color.DarkGray, fontSize = 12.sp)
             }
-            filteredRecords.take(10).forEachIndexed { index, record ->
+            filteredRecords.take(10).forEach { (originalIndex, record) ->
                 val parts = record.split(",", limit = 5)
                 val time = parts.getOrNull(0)?.toLongOrNull()
                 val isV2 = parts.size >= 5
@@ -938,7 +939,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
                 val moves = if (isV2) parts.getOrNull(4).orEmpty() else parts.getOrNull(2).orEmpty()
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Game ${records.size - index}" + (time?.let { " • " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: ""), color = Ink, fontWeight = FontWeight.Bold)
+                        Text("Game ${records.size - originalIndex}" + (time?.let { " • " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: ""), color = Ink, fontWeight = FontWeight.Bold)
                         Text(result, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Text(if (moves.isBlank()) "No moves recorded" else moves, color = Color.DarkGray, fontSize = 11.sp)
                         Text("Final FEN: " + finalFen.take(42) + "…", color = Color.Gray, fontSize = 9.sp)
