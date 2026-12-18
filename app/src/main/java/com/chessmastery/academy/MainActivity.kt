@@ -37,6 +37,7 @@ private val CardSurface = Color(0xFF202723)
 private val MutedText = Color(0xFFA6B2AA)
 private val AccentGold = Color(0xFFE6B85C)
 private val DeepSurface = Color(0xFF171D19)
+private val BoardDark = Color(0xFF769656)
 
 internal fun displaySquare(row: Int, col: Int, flipped: Boolean): String {
     require(row in 0..7 && col in 0..7)
@@ -583,7 +584,7 @@ private fun PlayScreen(resetVersion: Int) {
                         val isTarget = square in legalTargets
                         Box(
                             Modifier.weight(1f).fillMaxHeight()
-                                .background(when { isSelected -> Color(0xFFE5C35C); (row + col) % 2 == 0 -> Cream; else -> Forest })
+                                .background(when { isSelected -> Color(0xFFE5C35C); (row + col) % 2 == 0 -> Cream; else -> BoardDark })
                                 .border(0.35.dp, Color(0x33202A24))
                                 .clickable {
                                     if (gameOver || (computerEnabled && side == computerSide) || engineThinking) return@clickable
