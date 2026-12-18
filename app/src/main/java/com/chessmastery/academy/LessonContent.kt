@@ -254,5 +254,26 @@ val academyLessons = listOf(
         listOf("OPENING: Begin ...g6 and ...Bg7, then choose ...d6 or ...c5. Do not allow White's centre to advance without a plan to undermine it.", "MIDDLEGAME: Attack the base of the pawn chain with timely ...c5 or ...e5 breaks; keep the king safe while the centre is tense.", "ENDGAME: The flexible structure can leave central weaknesses. Activate the king and use the bishop's diagonal to pressure targets."),
         "1. e4 g6 2. d4 Bg7 3. Nc3 d6",
         listOf("e2e4","g7g6","d2d4","f8g7","b1c3","d7d6"))
+,
+    ChessLesson("Scotch Gambit: classical ...Nf6 defence", "White repertoire • Scotch Gambit", "Variation",
+        "Meet ...Nf6 with active development and understand the central tactical balance.",
+        listOf("OPENING: After 4.Bc4, Black can develop ...Nf6. White should complete development and assess d4/e5 tactics rather than assume the gambit pawn must be recovered immediately.", "MIDDLEGAME: Use the lead in development to create threats, but calculate ...Nxe4 and central counterplay. If Black consolidates, improve pieces and avoid speculative sacrifices.", "ENDGAME: If queens are exchanged, compare material and pawn structure honestly. Activate the king and target weaknesses rather than relying on an opening initiative that has ended."),
+        "1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Nf6",
+        listOf("e2e4","e7e5","g1f3","b8c6","d2d4","e5d4","f1c4","g8f6")),
+    ChessLesson("Scotch Gambit: Schmidt Variation", "White repertoire • Scotch Gambit", "Variation",
+        "Learn the ...Nf6 and ...Bc5 development scheme and the resulting attacking chances.",
+        listOf("OPENING: After 4.Bc4, ...Bc5 develops actively. White should castle, develop Nc3 and assess whether d4 or e5 can be used tactically.", "MIDDLEGAME: The open centre rewards rapid development; coordinate rooks and watch Black's ...d6 or ...O-O consolidation.", "ENDGAME: If the attack does not materialise, use the open lines and central activity to seek equality or pressure; do not overvalue the sacrificed pawn."),
+        "1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Bc5",
+        listOf("e2e4","e7e5","g1f3","b8c6","d2d4","e5d4","f1c4","f8c5")),
+    ChessLesson("Italian Game: Evans Gambit", "White repertoire • Italian Game", "Variation",
+        "Sacrifice the b-pawn to gain time and open lines for rapid development.",
+        listOf("OPENING: After Bc4 and ...Bc5, b4 offers a pawn to deflect the bishop. Develop with c3 and d4 only when tactically sound; king safety is essential.", "MIDDLEGAME: Use the lead in development and open lines. If Black returns material to consolidate, switch to positional play instead of forcing an unsound attack.", "ENDGAME: Reassess the material balance after exchanges. A successful initiative can produce lasting activity, but a pawn deficit matters in a simplified position."),
+        "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4",
+        listOf("e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","b2b4","c5b4")),
+    ChessLesson("Italian Game: Two Knights Defence", "White repertoire • Italian Game", "Variation",
+        "Respond accurately to ...Nf6 and understand the tactical fight around e5.",
+        listOf("OPENING: After 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6, choose a principled response such as d3 or d4. Calculate the tactical Ng5 ideas before entering sharp lines.", "MIDDLEGAME: Complete development and use central space; Black's ...d5 break is a key resource to monitor.", "ENDGAME: Use central control and piece activity. If the position becomes quiet, improve the least active piece and create a second weakness."),
+        "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3",
+        listOf("e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","d2d3"))
 
 )
