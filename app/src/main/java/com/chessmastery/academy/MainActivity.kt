@@ -252,10 +252,11 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
             Text("STANDINGS", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Player                 P  W  D  L  Pts", color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("Player                 P  W  D  L  Bye  Pts", color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     standings.forEachIndexed { i, row ->
-                        Text((i + 1).toString() + ". " + row.name + "   " + row.played + "  " + row.wins + "  " + row.draws + "  " + row.losses + "  " + row.points, color = Ink, fontSize = 12.sp)
+                        Text((i + 1).toString() + ". " + row.name + "   " + row.played + "  " + row.wins + "  " + row.draws + "  " + row.losses + "  " + row.byes + "  " + row.points, color = Ink, fontSize = 12.sp)
                     }
+                    Text("Scoring: win 3 • draw 1 • bye 1 • loss 0", color = Color.DarkGray, fontSize = 10.sp)
                 }
             }
             OutlinedButton(onClick = { prefs.edit().remove("results").apply(); matches = TournamentManager.createRoundRobin(players) }, modifier = Modifier.fillMaxWidth()) { Text("Reset results") }
