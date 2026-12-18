@@ -994,6 +994,33 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
             moveText.split(Regex("\\s+")).count { it.isNotBlank() }
         }
     }
+    val openingInsights = remember(records) {
+        records.mapNotNull { record ->
+            val fields = record.split(",", limit = 5)
+            if (fields.size < 5) return@mapNotNull null
+            val moves = fields[4].split(Regex("\\s+")).filter { it.isNotBlank() }
+            val first = moves.firstOrNull() ?: return@mapNotNull null
+            val family = when (first.take(4)) {
+                "e2e4" -> "King's Pawn"
+                "d2d4" -> "Queen's Pawn"
+                "c2c4" -> "English Opening"
+                "g1f3" -> "Réti / Flank"
+                "b2b3" -> "Larsen's Opening"
+                "f2f4" -> "Bird's Opening"
+                else -> "Other first moves"
+            }
+            val result = fields[3]
+            Triple(family, result, moves.size)
+        }.groupBy { it.first }.mapValues { (_, games) ->
+            val white = games.count { it.second.equals("White wins", true) }
+            val black = games.count { it.second.equals("Black wins", true) }
+            val drawsForOpening = games.count { "draw" in it.second.lowercase() }
+            val decisive = white + black
+            OpeningInsight(games.size, white, black, drawsForOpening, games.sumOf { it.third } / games.size,
+                if (decisive == 0) 0 else white * 100 / decisive)
+        }.toList().sortedByDescending { it.second.games }
+    }
+
     Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Performance centre", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
         Text("A clear view of your training habits, game outcomes and tactical consistency.", color = MutedText, fontSize = 13.sp)
@@ -1022,6 +1049,42 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
                 Text("4. Repeat regularly and track your improvement.", color = Ink)
             }
         }
+        Text("OPENING INTELLIGENCE  /  FROM YOUR GAMES", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+        Text("Opening families are inferred from the first recorded White move. Results are reported by winning colour, not assumed to be your personal win rate.", color = MutedText, fontSize = 11.sp)
+        if (openingInsights.isEmpty()) {
+            Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Your opening map is waiting", color = Ink, fontWeight = FontWeight.Bold)
+                    Text("Finish and archive games to reveal your most-used first moves, result patterns and average game length.", color = MutedText, fontSize = 12.sp)
+                }
+            }
+        } else {
+            openingInsights.forEach { (family, insight) ->
+                Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(family, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text("${insight.games} archived game(s) • ${insight.averagePlies} half-moves average", color = MutedText, fontSize = 11.sp)
+                            }
+                            Text("${insight.whiteWinShare}% White wins*", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                        Row(Modifier.fillMaxWidth().height(9.dp).background(Color(0xFFE9EDE9), RoundedCornerShape(20.dp))) {
+                            if (insight.whiteWins > 0) Box(Modifier.weight(insight.whiteWins.toFloat()).fillMaxHeight().background(Color(0xFF16845D)))
+                            if (insight.draws > 0) Box(Modifier.weight(insight.draws.toFloat()).fillMaxHeight().background(AccentGold))
+                            if (insight.blackWins > 0) Box(Modifier.weight(insight.blackWins.toFloat()).fillMaxHeight().background(Color(0xFFCB655C)))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("♙ ${insight.whiteWins} White", color = Forest, fontSize = 10.sp)
+                            Text("½ ${insight.draws} Draws", color = Color(0xFF9A7429), fontSize = 10.sp)
+                            Text("♟ ${insight.blackWins} Black", color = Color(0xFFB14E48), fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+            Text("*White-win share is descriptive only; the app does not yet record which colour you played.", color = MutedText, fontSize = 10.sp)
+        }
+
         Text("GAME HISTORY  /  RECENT", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
         if (records.isEmpty()) {
             Text("Completed games appear here when you start a new game.", color = Color.DarkGray, fontSize = 12.sp)
@@ -1072,6 +1135,15 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
         }
     }
 }
+
+private data class OpeningInsight(
+    val games: Int,
+    val whiteWins: Int,
+    val blackWins: Int,
+    val draws: Int,
+    val averagePlies: Int,
+    val whiteWinShare: Int
+)
 
 @Composable
 private fun ProgressCard(label: String, value: Int, modifier: Modifier = Modifier) {
