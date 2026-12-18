@@ -83,6 +83,17 @@ class TournamentManagerTest {
         }
     }
     @Test
+    fun activeFixtureValidationOnlyReturnsAnUnfinishedExactFixture() {
+        val schedule = TournamentManager.createRoundRobin(fourPlayers)
+        val fixture = schedule.first()
+        val key = TournamentManager.activeFixtureKey(fixture)
+        assertEquals(fixture, TournamentManager.findActiveFixture(schedule, key))
+        assertEquals(null, TournamentManager.findActiveFixture(schedule, "broken"))
+        assertEquals(null, TournamentManager.findActiveFixture(schedule, "99,a,b"))
+        val completed = TournamentManager.recordFixtureResult(schedule, fixture.round, fixture.whiteId, fixture.blackId, "DRAW")
+        assertEquals(null, TournamentManager.findActiveFixture(completed, key))
+    }
+    @Test
     fun byePointsDoNotCountAsPlayedGames() {
         val players = fourPlayers + TournamentPlayer("e", "Elm")
         val schedule = TournamentManager.createRoundRobin(players)
