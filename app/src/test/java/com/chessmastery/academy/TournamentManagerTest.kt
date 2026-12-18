@@ -140,4 +140,24 @@ class TournamentManagerTest {
         assertEquals(1, table.first { it.playerId == drawn.blackId }.points)
         assertTrue(table.all { it.played <= 1 })
     }
+    @Test
+    fun completeRoundRobinLifecycleRecordsEveryFixtureAndFinishesWithConsistentStandings() {
+        val players = fourPlayers
+        var matches = TournamentManager.createRoundRobin(players)
+        val scheduledFixtures = matches.size
+
+        matches.toList().forEach { fixture ->
+            matches = TournamentManager.recordFixtureResult(
+                matches, fixture.round, fixture.whiteId, fixture.blackId, "DRAW"
+            )
+        }
+
+        assertEquals(scheduledFixtures, matches.count { it.result != null })
+        assertTrue(matches.all { it.result == "DRAW" })
+        val standings = TournamentManager.standings(players, matches)
+        assertTrue(standings.all { it.played == players.size - 1 })
+        assertTrue(standings.all { it.draws == players.size - 1 })
+        assertTrue(standings.all { it.wins == 0 && it.losses == 0 })
+        assertTrue(standings.all { it.points == players.size - 1 })
+    }
 }
