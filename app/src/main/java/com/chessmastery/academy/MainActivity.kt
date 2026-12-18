@@ -284,10 +284,23 @@ private fun PlayScreen() {
         }
         if (computerEnabled) {
             Text("Computer strength: $computerElo Elo", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Beginner" to 1320, "Club" to 1600, "Advanced" to 2000, "Expert" to 2400).forEach { (label, rating) ->
+                    FilterChip(
+                        selected = computerElo == rating,
+                        onClick = {
+                            computerElo = rating
+                            gamePrefs.edit().putInt("computer_elo", rating).apply()
+                        },
+                        label = { Text(label, fontSize = 10.sp) }
+                    )
+                }
+            }
             Slider(value = computerElo.toFloat(), onValueChange = {
                 computerElo = it.toInt()
                 gamePrefs.edit().putInt("computer_elo", computerElo).apply()
             }, valueRange = 1320f..2400f)
+            Text("You can change this during a game. The new strength is used for the computer's next move.", color = Color.DarkGray, fontSize = 10.sp)
         }
         if (engineThinking) Text("Stockfish is thinking…", color = Forest, fontWeight = FontWeight.Bold)
         Button(
