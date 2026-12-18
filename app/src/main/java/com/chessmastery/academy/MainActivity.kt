@@ -710,9 +710,14 @@ private fun LearnScreen(
     } else {
         var repertoireSide by remember { mutableStateOf("WHITE") }
         var selectedFamily by remember { mutableStateOf<String?>(null) }
+        var openingSearch by remember { mutableStateOf("") }
         val sideLessons = academyLessons.withIndex().filter { (_, lesson) ->
-            if (repertoireSide == "WHITE") lesson.opening.startsWith("White repertoire")
-            else lesson.opening.startsWith("Black repertoire")
+            val matchesSide = if (repertoireSide == "WHITE") lesson.opening.startsWith("White repertoire")
+                else lesson.opening.startsWith("Black repertoire")
+            val query = openingSearch.trim()
+            matchesSide && (query.isBlank() || lesson.title.contains(query, true) ||
+                lesson.opening.contains(query, true) || lesson.objective.contains(query, true) ||
+                lesson.moves.contains(query, true))
         }
         val families = sideLessons.groupBy { it.value.opening.substringAfter("•").trim() }.toSortedMap()
         val familyLessons = selectedFamily?.let { family -> sideLessons.filter { it.value.opening.substringAfter("•").trim() == family } }.orEmpty()
@@ -747,6 +752,14 @@ private fun LearnScreen(
                 FilterChip(selected = repertoireSide == "WHITE", onClick = { repertoireSide = "WHITE"; selectedFamily = null }, label = { Text("♙  White") })
                 FilterChip(selected = repertoireSide == "BLACK", onClick = { repertoireSide = "BLACK"; selectedFamily = null }, label = { Text("♟  Black") })
             }
+            OutlinedTextField(
+                value = openingSearch,
+                onValueChange = { openingSearch = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Search openings and variations") },
+                placeholder = { Text("e.g. Sicilian, Italian, Najdorf…") }
+            )
             if (selectedFamily != null) {
                 TextButton(onClick = { selectedFamily = null }) { Text("← All ${repertoireSide.lowercase()} openings") }
                 Text(selectedFamily.orEmpty(), color = Forest, fontSize = 18.sp, fontWeight = FontWeight.Bold)
