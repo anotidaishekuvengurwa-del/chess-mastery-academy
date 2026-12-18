@@ -40,6 +40,8 @@ class TournamentManagerTest {
         (fourPlayers + TournamentPlayer("e", "Elm")).forEach { player ->
             assertEquals(4, matches.count { it.whiteId == player.id || it.blackId == player.id })
         }
+        val table = TournamentManager.standings(fourPlayers + TournamentPlayer("e", "Elm"), matches)
+        assertTrue(table.all { it.byes == 1 && it.points == 1 })
     }
 
 
@@ -64,6 +66,16 @@ class TournamentManagerTest {
         assertEquals("DRAW", restored.first { it.round == fixture.round && it.whiteId == fixture.whiteId }.result)
     }
 
+
+ 
+    @Test
+    fun byePointsDoNotCountAsPlayedGames() {
+        val players = fourPlayers + TournamentPlayer("e", "Elm")
+        val schedule = TournamentManager.createRoundRobin(players)
+        val table = TournamentManager.standings(players, schedule)
+        assertTrue(table.all { it.played == 0 })
+        assertTrue(table.all { it.byes == 1 && it.points == 1 })
+    }
 
     @Test
     fun exactFixtureRecordingRejectsWrongOpponentAndSecondResult() {
