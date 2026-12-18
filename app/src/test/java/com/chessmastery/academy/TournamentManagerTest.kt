@@ -94,6 +94,18 @@ class TournamentManagerTest {
         assertEquals(null, TournamentManager.findActiveFixture(completed, key))
     }
     @Test
+    fun fullRoundRobinLifecycleRecordsEveryFixtureAndAwardsAllPoints() {
+        var schedule = TournamentManager.createRoundRobin(fourPlayers)
+        schedule.toList().forEach { fixture ->
+            schedule = TournamentManager.recordFixtureResult(schedule, fixture.round, fixture.whiteId, fixture.blackId, "DRAW")
+        }
+        assertEquals(6, schedule.size)
+        assertEquals(6, schedule.count { it.result != null })
+        val standings = TournamentManager.standings(fourPlayers, schedule)
+        assertTrue(standings.all { it.played == 3 && it.draws == 3 && it.points == 3 })
+        assertEquals(12, standings.sumOf { it.points })
+    }
+    @Test
     fun byePointsDoNotCountAsPlayedGames() {
         val players = fourPlayers + TournamentPlayer("e", "Elm")
         val schedule = TournamentManager.createRoundRobin(players)
