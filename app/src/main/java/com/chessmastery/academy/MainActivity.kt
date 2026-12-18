@@ -156,24 +156,27 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String) -> Unit
     val prefs = remember { context.getSharedPreferences("academy_tournament", 0) }
     var names by remember { mutableStateOf(prefs.getString("players", "You|Rival 1|Rival 2|Rival 3").orEmpty().split("|")) }
     var matches by remember { mutableStateOf(emptyList<TournamentMatch>()) }
-    var created by remember { mutableStateOf(false) }
+    var created by remember { mutableStateOf(prefs.getBoolean("created", false)) }
+    LaunchedEffect(Unit) {
+        if (created) {
+            val entrants = names.mapIndexed { index, name -> TournamentPlayer(index.toString(), name) }
+            if (entrants.size >= 2) {
+                matches = TournamentManager.restoreResults(TournamentManager.createRoundRobin(entrants), prefs.getString("results", "").orEmpty())
+            } else {
+                created = false
+            }
+        }
+    }
     fun save(updated: List<TournamentMatch>) {
         matches = updated
-        prefs.edit().putString("results", updated.joinToString(";") { it.round.toString() + "," + it.whiteId + "," + it.blackId + "," + it.result.orEmpty() }).apply()
+        prefs.edit().putString("results", TournamentManager.serializeResults(updated)).apply()
     }
     fun create() {
         val entrants = names.mapIndexed { i, n -> TournamentPlayer(i.toString(), n.trim()) }
         if (entrants.size >= 2 && entrants.all { it.name.isNotBlank() }) {
             names = entrants.map { it.name }
-            prefs.edit().putString("players", names.joinToString("|")).apply()
-            matches = TournamentManager.createRoundRobin(entrants)
-            prefs.getString("results", "").orEmpty().split(";").filter { it.isNotBlank() }.forEach { row ->
-                val p = row.split(",")
-                if (p.size == 4 && p[3].isNotBlank()) {
-                    val game = matches.firstOrNull { it.round == p[0].toIntOrNull() && it.whiteId == p[1] && it.blackId == p[2] }
-                    if (game != null) matches = TournamentManager.recordResult(matches, game.round, game.whiteId, p[3])
-                }
-            }
+            matches = TournamentManager.restoreResults(TournamentManager.createRoundRobin(entrants), prefs.getString("results", "").orEmpty())
+            prefs.edit().putString("players", names.joinToString("|")).putBoolean("created", true).apply()
             created = true
         }
     }
@@ -182,7 +185,7 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String) -> Unit
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("OFFLINE COMPETITION", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Text("Round-robin tournament", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("Create a schedule, enter match results and track standings. Results are manual; matches are not automatically played by Stockfish.", color = Color.DarkGray, fontSize = 12.sp)
+        Text("Create a schedule, play your own fixtures against Stockfish, enter other results and track standings.", color = Color.DarkGray, fontSize = 12.sp)
         if (!created) {
             Text("PLAYER NAMES", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             names.forEachIndexed { i, name ->
@@ -278,6 +281,33 @@ private fun PlayScreen() {
                     .putString("saved_games", listOf(record, archive).filter { it.isNotBlank() }.take(30).joinToString("\n"))
                     .putString("last_archived_signature", signature)
                     .apply()
+                val tournamentPrefs = context.getSharedPreferences("academy_tournament", 0)
+                val activeFixture = tournamentPrefs.getString("active_fixture", null)
+                if (activeFixture != null) {
+                    val fixture = activeFixture.split(",")
+                    if (fixture.size == 3) {
+                        val outcome = when {
+                            board.isMated() && board.getSideToMove().toString() == "BLACK" -> "WHITE_WIN"
+                            board.isMated() && board.getSideToMove().toString() == "WHITE" -> "BLACK_WIN"
+                            else -> "DRAW"
+                        }
+                        val oldResults = tournamentPrefs.getString("results", "").orEmpty()
+                        val currentPlayers = tournamentPrefs.getString("players", "").orEmpty().split("|")
+                        val schedule = TournamentManager.createRoundRobin(currentPlayers.mapIndexed { index, name -> TournamentPlayer(index.toString(), name) })
+                        val restored = TournamentManager.restoreResults(schedule, oldResults)
+                        val updated = runCatching {
+                            TournamentManager.recordFixtureResult(restored, fixture[0].toInt(), fixture[1], fixture[2], outcome)
+                        }.getOrNull()
+                        if (updated != null) {
+                            tournamentPrefs.edit()
+                                .putString("results", TournamentManager.serializeResults(updated))
+                                .remove("active_fixture")
+                                .apply()
+                        }
+                    } else {
+                        tournamentPrefs.edit().remove("active_fixture").apply()
+                    }
+                }
                 val progress = context.getSharedPreferences("academy_progress", 0)
                 progress.edit().putInt("games", progress.getInt("games", 0) + 1).apply()
             }
