@@ -314,8 +314,15 @@ private fun LearnScreen(
 ) {
     if (selectedLesson >= 0) {
         val lesson = academyLessons[selectedLesson]
-        val lineTokens = remember(selectedLesson) { lesson.moves.replace(".", "").split(Regex("\\s+")).filter { it.isNotBlank() } }
         var lineStep by remember(selectedLesson) { mutableIntStateOf(0) }
+        val lessonBoard = remember(selectedLesson, lineStep) {
+            Board().also { position ->
+                lesson.uciMoves.take(lineStep).forEach { uci ->
+                    val legal = position.legalMoves().firstOrNull { it.toString() == uci }
+                    if (legal != null) position.doMove(legal, true)
+                }
+            }
+        }
         Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TextButton(onClick = { onSelect(-1) }) { Text("← All lessons") }
             Text(lesson.opening.uppercase(), color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -331,13 +338,29 @@ private fun LearnScreen(
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("INTERACTIVE MODEL LINE", color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                    Text("Move ${lineStep} of ${lineTokens.size}", color = Color.DarkGray, fontSize = 11.sp)
-                    Text(lineTokens.take(lineStep).joinToString(" ").ifBlank { "Start from the initial position." }, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Position after ${lineStep} of ${lesson.uciMoves.size} plies", color = Color.DarkGray, fontSize = 11.sp)
+                    Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                        repeat(8) { row ->
+                            Row(Modifier.weight(1f)) {
+                                repeat(8) { col ->
+                                    val square = "${'a' + col}${8 - row}"
+                                    val piece = lessonBoard.getPiece(Square.valueOf(square.uppercase()))
+                                    Box(
+                                        Modifier.weight(1f).fillMaxHeight()
+                                            .background(if ((row + col) % 2 == 0) Cream else Forest),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (piece != Piece.NONE) Text(piece.getFanSymbol(), fontSize = 25.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { lineStep = (lineStep - 1).coerceAtLeast(0) }, enabled = lineStep > 0, modifier = Modifier.weight(1f)) { Text("Previous") }
-                        Button(onClick = { lineStep = (lineStep + 1).coerceAtMost(lineTokens.size) }, enabled = lineStep < lineTokens.size, modifier = Modifier.weight(1f)) { Text("Next move") }
+                        Button(onClick = { lineStep = (lineStep + 1).coerceAtMost(lesson.uciMoves.size) }, enabled = lineStep < lesson.uciMoves.size, modifier = Modifier.weight(1f)) { Text("Next move") }
                     }
-                    Text("Full line: ${lesson.moves}", color = Color.DarkGray, fontSize = 11.sp)
+                    Text("Model line: ${lesson.moves}", color = Color.DarkGray, fontSize = 11.sp)
                 }
             }
             Button(onClick = onComplete, enabled = !completed, modifier = Modifier.fillMaxWidth()) {
