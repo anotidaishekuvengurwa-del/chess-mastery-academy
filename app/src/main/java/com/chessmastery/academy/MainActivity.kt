@@ -68,6 +68,7 @@ private fun ChessMasteryApp() {
     var replayRecord by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     var confirmLocalReset by remember { mutableStateOf(false) }
+    var offlineResetVersion by remember { mutableIntStateOf(0) }
 
     fun saveProgress(games: Int = gamesPlayed, lessons: Int = lessonsCompleted, puzzles: Int = puzzlesSolved) {
         gamesPlayed = games
@@ -106,7 +107,7 @@ private fun ChessMasteryApp() {
                 }
             }
             when (tab) {
-                AcademyTab.PLAY -> PlayScreen()
+                AcademyTab.PLAY -> PlayScreen(offlineResetVersion)
                 AcademyTab.LEARN -> LearnScreen(
                     selectedLesson, { selectedLesson = it; lessonDone = false },
                     { saveProgress(lessons = lessonsCompleted + 1); lessonDone = true },
@@ -183,6 +184,7 @@ private fun ChessMasteryApp() {
                     context.getSharedPreferences("academy_progress", 0).edit().clear().apply()
                     context.getSharedPreferences("academy_games", 0).edit().clear().apply()
                     context.getSharedPreferences("academy_tournament", 0).edit().clear().apply()
+                    offlineResetVersion++
                     gamesPlayed = 0
                     lessonsCompleted = 0
                     puzzlesSolved = 0
@@ -349,21 +351,21 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
 }
 
 @Composable
-private fun PlayScreen() {
+private fun PlayScreen(resetVersion: Int) {
     val context = LocalContext.current
     val gamePrefs = remember { context.getSharedPreferences("academy_games", 0) }
     val tournamentPrefs = remember { context.getSharedPreferences("academy_tournament", 0) }
     val activeTournamentFixture = remember { tournamentPrefs.getString("active_fixture", null) }
-    val savedFen = remember { gamePrefs.getString("current_fen", null) }
-    val board = remember { Board().also { if (savedFen != null) runCatching { it.loadFromFen(savedFen) } } }
-    var moveLog by remember { mutableStateOf(gamePrefs.getString("current_moves", "").orEmpty().split("|").filter { it.isNotBlank() }) }
+    val savedFen = remember(resetVersion) { gamePrefs.getString("current_fen", null) }
+    val board = remember(resetVersion) { Board().also { if (savedFen != null) runCatching { it.loadFromFen(savedFen) } } }
+    var moveLog by remember(resetVersion) { mutableStateOf(gamePrefs.getString("current_moves", "").orEmpty().split("|").filter { it.isNotBlank() }) }
     var revision by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
     var promotionMoves by remember { mutableStateOf<List<Move>>(emptyList()) }
-    var computerEnabled by remember { mutableStateOf(gamePrefs.getBoolean("computer_enabled", true)) }
-    var boardFlipped by remember { mutableStateOf(gamePrefs.getBoolean("board_flipped", false)) }
-    var computerSide by remember { mutableStateOf(gamePrefs.getString("computer_side", "BLACK").orEmpty()) }
-    var computerElo by remember { mutableIntStateOf(gamePrefs.getInt("computer_elo", 1400).coerceIn(1320, 2400)) }
+    var computerEnabled by remember(resetVersion) { mutableStateOf(gamePrefs.getBoolean("computer_enabled", true)) }
+    var boardFlipped by remember(resetVersion) { mutableStateOf(gamePrefs.getBoolean("board_flipped", false)) }
+    var computerSide by remember(resetVersion) { mutableStateOf(gamePrefs.getString("computer_side", "BLACK").orEmpty()) }
+    var computerElo by remember(resetVersion) { mutableIntStateOf(gamePrefs.getInt("computer_elo", 1400).coerceIn(1320, 2400)) }
     var engineThinking by remember { mutableStateOf(false) }
     var engineError by remember { mutableStateOf(false) }
     var analysisText by remember { mutableStateOf<String?>(null) }
