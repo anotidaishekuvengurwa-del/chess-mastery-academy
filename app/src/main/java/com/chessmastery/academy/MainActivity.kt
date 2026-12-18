@@ -29,13 +29,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
-private val Forest = Color(0xFF087F5B)
-private val Cream = Color(0xFFE7EBDD)
-private val Ink = Color(0xFF14251F)
-private val Page = Color(0xFFF3F6F3)
-private val CardSurface = Color(0xFFFFFFFF)
-private val MutedText = Color(0xFF66756D)
-private val AccentGold = Color(0xFFD6A84B)
+private val Forest = Color(0xFF9BE564)
+private val Cream = Color(0xFFE8E8DE)
+private val Ink = Color(0xFFF4F6F2)
+private val Page = Color(0xFF101412)
+private val CardSurface = Color(0xFF202723)
+private val MutedText = Color(0xFFA6B2AA)
+private val AccentGold = Color(0xFFE6B85C)
+private val DeepSurface = Color(0xFF171D19)
 
 internal fun displaySquare(row: Int, col: Int, flipped: Boolean): String {
     require(row in 0..7 && col in 0..7)
@@ -51,7 +52,7 @@ private enum class AcademyTab(val label: String, val icon: String) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { ChessMasteryApp() } }
+        setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Forest, secondary = AccentGold, background = Page, surface = CardSurface, onPrimary = Color(0xFF142016), onBackground = Ink, onSurface = Ink)) { ChessMasteryApp() } }
     }
 }
 
@@ -83,7 +84,7 @@ private fun ChessMasteryApp() {
     Scaffold(
         containerColor = Page,
         bottomBar = {
-            NavigationBar(containerColor = CardSurface, contentColor = Ink) {
+            NavigationBar(containerColor = DeepSurface, contentColor = Ink) {
                 AcademyTab.values().forEach { item ->
                     NavigationBarItem(
                         selected = tab == item,
@@ -108,6 +109,9 @@ private fun ChessMasteryApp() {
                     Text("● OFFLINE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                     TextButton(onClick = { settingsOpen = true }) { Text("⚙ Settings", color = Forest, fontSize = 11.sp) }
                 }
+            }
+            if (tab == AcademyTab.PLAY) {
+                LocalPlayerDashboard(gamesPlayed, lessonsCompleted, puzzlesSolved, onOpenProgress = { tab = AcademyTab.PROGRESS })
             }
             when (tab) {
                 AcademyTab.PLAY -> PlayScreen(offlineResetVersion)
@@ -215,6 +219,58 @@ private fun ChessMasteryApp() {
 
 
 @Composable
+private fun LocalPlayerDashboard(games: Int, lessons: Int, puzzles: Int, onOpenProgress: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("academy_progress", 0) }
+    val streak = prefs.getInt("puzzle_streak", 0)
+    val attempts = prefs.getInt("puzzle_attempts", 0)
+    val correct = prefs.getInt("puzzle_correct", 0)
+    val accuracy = if (attempts == 0) 0 else correct * 100 / attempts
+    val awards = listOf("First steps" to (games + lessons + puzzles > 0), "Tactical thinker" to (puzzles >= 10), "Dedicated learner" to (lessons >= 5))
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), colors = CardDefaults.cardColors(containerColor = DeepSurface), shape = RoundedCornerShape(22.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("YOUR CHESS JOURNEY", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+                    Text("Welcome back, Player", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Local profile • Progress saved on this device", color = MutedText, fontSize = 11.sp)
+                }
+                Box(Modifier.size(48.dp).background(Color(0xFF304238), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Text("♞", color = Forest, fontSize = 28.sp) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                DashboardMetric("GAMES", games.toString(), Modifier.weight(1f))
+                DashboardMetric("LESSONS", lessons.toString(), Modifier.weight(1f))
+                DashboardMetric("PUZZLES", puzzles.toString(), Modifier.weight(1f))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("TACTICAL ACCURACY", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(if (attempts == 0) "Not rated yet" else "$accuracy% correct", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Current streak: $streak", color = MutedText, fontSize = 10.sp)
+                }
+                TextButton(onClick = onOpenProgress) { Text("View progress →", color = Forest) }
+            }
+            Text("ACHIEVEMENTS", color = MutedText, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                awards.forEach { (name, unlocked) ->
+                    Column(Modifier.weight(1f).background(if (unlocked) Color(0xFF263B2B) else CardSurface, RoundedCornerShape(12.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if (unlocked) "🏅" else "🔒", fontSize = 17.sp)
+                        Text(name, color = if (unlocked) Forest else MutedText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                    }
+                }
+            }
+        }
+    }
+}
+@Composable
+private fun DashboardMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.background(CardSurface, RoundedCornerShape(12.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(value, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String) -> Unit, onResumeFixture: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("academy_tournament", 0) }
@@ -299,12 +355,12 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("TOURNAMENT COMPLETE", color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         Text("Champion: ${champion?.name ?: "—"}", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("${champion?.points ?: 0} points", color = Color.DarkGray, fontSize = 12.sp)
+                        Text("${champion?.points ?: 0} points", color = MutedText, fontSize = 12.sp)
                     }
                 }
             }
             matches.groupBy { it.round }.toSortedMap().forEach { (round, games) ->
-                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Card(colors = CardDefaults.cardColors(containerColor = CardSurface)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text("Round " + round, color = Ink, fontWeight = FontWeight.Bold)
                         val byePlayer = players.firstOrNull { player -> games.none { it.whiteId == player.id || it.blackId == player.id } }
@@ -607,7 +663,7 @@ private fun PlayScreen(resetVersion: Int) {
             OutlinedButton(onClick = { selected = null }, modifier = Modifier.weight(1f)) { Text("Clear selection") }
         }
         Text("Moves: ${moveLog.size}", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Text(if (moveLog.isEmpty()) "No moves yet" else moveLog.takeLast(8).joinToString("  "), color = Color.Gray, fontSize = 10.sp)
+        Text(if (moveLog.isEmpty()) "No moves yet" else moveLog.takeLast(8).joinToString("  "), color = MutedText, fontSize = 10.sp)
         Text("FEN: ${fen.take(48)}…", color = Color.Gray, fontSize = 9.sp)
     }
     if (promotionMoves.isNotEmpty()) {
@@ -1113,7 +1169,23 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
         Text("Spaced review: successful puzzles return after 1, 3, 7 and then 14 days; missed puzzles return after 10 minutes.", color = Color.DarkGray, fontSize = 11.sp)
         Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Training plan", color = Forest, fontWeight = FontWeight.Bold)
+                Text("ACHIEVEMENTS", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+        val awards = listOf(Triple("First game", "Complete one game", displayedGames >= 1), Triple("Opening student", "Complete five lessons", lessons >= 5), Triple("Tactics starter", "Solve ten puzzles", puzzles >= 10), Triple("Puzzle streak", "Build a three-puzzle streak", streak >= 3), Triple("Regular player", "Archive five games", records.size >= 5))
+        Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                awards.forEach { (name, description, unlocked) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (unlocked) "🏅" else "🔒", fontSize = 20.sp)
+                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                            Text(name, color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(description, color = MutedText, fontSize = 10.sp)
+                        }
+                        Text(if (unlocked) "UNLOCKED" else "LOCKED", color = if (unlocked) Forest else MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        Text("Training plan", color = Forest, fontWeight = FontWeight.Bold)
                 Text("1. Study one opening lesson.", color = Ink)
                 Text("2. Solve a few tactical exercises.", color = Ink)
                 Text("3. Play a slow game and review your decisions.", color = Ink)
