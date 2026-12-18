@@ -91,6 +91,18 @@ object TournamentManager {
     fun serializeResults(matches: List<TournamentMatch>): String =
         matches.joinToString(";") { it.round.toString() + "," + it.whiteId + "," + it.blackId + "," + it.result.orEmpty() }
 
+    fun activeFixtureKey(match: TournamentMatch): String =
+        match.round.toString() + "," + match.whiteId + "," + match.blackId
+
+    fun findActiveFixture(matches: List<TournamentMatch>, key: String?): TournamentMatch? {
+        if (key.isNullOrBlank()) return null
+        val fields = key.split(",")
+        if (fields.size != 3) return null
+        val round = fields[0].toIntOrNull() ?: return null
+        return matches.singleOrNull {
+            it.round == round && it.whiteId == fields[1] && it.blackId == fields[2] && it.result == null
+        }
+    }
     fun standings(players: List<TournamentPlayer>, matches: List<TournamentMatch>): List<TournamentStanding> {
         return players.map { player ->
             val games = matches.filter { it.result != null && (it.whiteId == player.id || it.blackId == player.id) }
