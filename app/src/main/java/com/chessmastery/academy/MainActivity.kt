@@ -227,6 +227,8 @@ private fun ChessMasteryApp() {
                     gamesPlayed = 0
                     lessonsCompleted = 0
                     puzzlesSolved = 0
+                    profileName = "Player"
+                    ratingGoal = 1200
                     puzzleIndex = 0
                     puzzleAnswered = false
                     puzzleCorrect = false
