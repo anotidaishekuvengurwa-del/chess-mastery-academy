@@ -34,6 +34,28 @@ class TournamentManagerTest {
         assertEquals(10, matches.map { setOf(it.whiteId, it.blackId) }.distinct().size)
     }
 
+
+    @Test
+    fun fixtureResultIsRecordedAgainstExactOpponentAndCanBeSerialized() {
+        val schedule = TournamentManager.createRoundRobin(fourPlayers)
+        val fixture = schedule.first()
+        val recorded = TournamentManager.recordFixtureResult(schedule, fixture.round, fixture.whiteId, fixture.blackId, "BLACK_WIN")
+        val restored = TournamentManager.restoreResults(TournamentManager.createRoundRobin(fourPlayers), TournamentManager.serializeResults(recorded))
+        assertEquals("BLACK_WIN", restored.first { it.round == fixture.round && it.whiteId == fixture.whiteId && it.blackId == fixture.blackId }.result)
+        assertEquals(0, TournamentManager.standings(fourPlayers, restored).first { it.playerId == fixture.whiteId }.points)
+        assertEquals(3, TournamentManager.standings(fourPlayers, restored).first { it.playerId == fixture.blackId }.points)
+    }
+
+    @Test
+    fun restoreResultsIgnoresUnknownAndDuplicateRows() {
+        val schedule = TournamentManager.createRoundRobin(fourPlayers)
+        val fixture = schedule.first()
+        val row = "${fixture.round},${fixture.whiteId},${fixture.blackId},DRAW"
+        val restored = TournamentManager.restoreResults(schedule, row + ";" + row + ";99,x,y,WHITE_WIN;broken")
+        assertEquals(1, restored.count { it.result != null })
+        assertEquals("DRAW", restored.first { it.round == fixture.round && it.whiteId == fixture.whiteId }.result)
+    }
+
     @Test
     fun resultsProduceThreeOneAndZeroPointStandings() {
         var matches = TournamentManager.createRoundRobin(fourPlayers)
