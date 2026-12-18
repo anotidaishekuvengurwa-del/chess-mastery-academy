@@ -789,7 +789,7 @@ private fun PlayScreen(resetVersion: Int, onGameCompleted: () -> Unit) {
                 computerElo = it.toInt()
                 gamePrefs.edit().putInt("computer_elo", computerElo).apply()
             }, valueRange = 1320f..2400f)
-            Text("You can change this during a game. The new strength is used for the computer's next move.", color = Color.DarkGray, fontSize = 10.sp)
+            Text("You can change this during a game. The new strength is used for the computer's next move.", color = MutedText, fontSize = 10.sp)
         }
         if (engineThinking) Text("Stockfish is thinking…", color = Forest, fontWeight = FontWeight.Bold)
         Button(
@@ -1462,8 +1462,8 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
             ProgressCard("Black wins", blackWins, Modifier.weight(1f))
             ProgressCard("Draws", draws, Modifier.weight(1f))
         }
-        Text("Results are shown by winning colour because games may be played with either side.", color = Color.DarkGray, fontSize = 10.sp)
-        Text("Spaced review: successful puzzles return after 1, 3, 7 and then 14 days; missed puzzles return after 10 minutes.", color = Color.DarkGray, fontSize = 11.sp)
+        Text("Results are shown by winning colour because games may be played with either side.", color = MutedText, fontSize = 10.sp)
+        Text("Spaced review: successful puzzles return after 1, 3, 7 and then 14 days; missed puzzles return after 10 minutes.", color = MutedText, fontSize = 11.sp)
         Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("ACHIEVEMENTS", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
@@ -1553,7 +1553,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
         }
         Text("GAME HISTORY  /  RECENT", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
         if (records.isEmpty()) {
-            Text("Completed games appear here when you start a new game.", color = Color.DarkGray, fontSize = 12.sp)
+            Text("Completed games appear here when you start a new game.", color = MutedText, fontSize = 12.sp)
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("All", "Decisive", "Draws").forEach { filter ->
@@ -1579,7 +1579,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
                 placeholder = { Text("Search result or move notation") }
             )
             if (filteredRecords.isEmpty()) {
-                Text("No archived games match your search.", color = Color.DarkGray, fontSize = 12.sp)
+                Text("No archived games match your search.", color = MutedText, fontSize = 12.sp)
             }
             filteredRecords.take(10).forEach { (originalIndex, record) ->
                 val parts = record.split(",", limit = 5)
@@ -1592,8 +1592,8 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Game ${records.size - originalIndex}" + (time?.let { " • " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: ""), color = Ink, fontWeight = FontWeight.Bold)
                         Text(result, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text(if (moves.isBlank()) "No moves recorded" else moves, color = Color.DarkGray, fontSize = 11.sp)
-                        Text("Final FEN: " + finalFen.take(42) + "…", color = Color.Gray, fontSize = 9.sp)
+                        Text(if (moves.isBlank()) "No moves recorded" else moves, color = MutedText, fontSize = 11.sp)
+                        Text("Final FEN: " + finalFen.take(42) + "…", color = MutedText, fontSize = 9.sp)
                         TextButton(onClick = { onReplay(record) }) { Text("Replay game →", color = Forest) }
                     }
                 }
@@ -1613,10 +1613,10 @@ private data class OpeningInsight(
 
 @Composable
 private fun ProgressCard(label: String, value: Int, modifier: Modifier = Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = CardSurface)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(value.toString(), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Text(label, color = Color.DarkGray, fontSize = 11.sp)
+            Text(label, color = MutedText, fontSize = 11.sp)
         }
     }
 }
