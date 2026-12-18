@@ -32,6 +32,14 @@ class TournamentManagerTest {
         assertEquals(10, matches.size)
         assertEquals(5, matches.map { it.round }.distinct().size)
         assertEquals(10, matches.map { setOf(it.whiteId, it.blackId) }.distinct().size)
+        matches.groupBy { it.round }.values.forEach { round ->
+            val participants = round.flatMap { listOf(it.whiteId, it.blackId) }
+            assertEquals(participants.size, participants.distinct().size)
+            assertEquals(4, participants.size)
+        }
+        (fourPlayers + TournamentPlayer("e", "Elm")).forEach { player ->
+            assertEquals(4, matches.count { it.whiteId == player.id || it.blackId == player.id })
+        }
     }
 
 
@@ -54,6 +62,28 @@ class TournamentManagerTest {
         val restored = TournamentManager.restoreResults(schedule, row + ";" + row + ";99,x,y,WHITE_WIN;broken")
         assertEquals(1, restored.count { it.result != null })
         assertEquals("DRAW", restored.first { it.round == fixture.round && it.whiteId == fixture.whiteId }.result)
+    }
+
+
+    @Test
+    fun exactFixtureRecordingRejectsWrongOpponentAndSecondResult() {
+        val schedule = TournamentManager.createRoundRobin(fourPlayers)
+        val fixture = schedule.first()
+        val recorded = TournamentManager.recordFixtureResult(
+            schedule, fixture.round, fixture.whiteId, fixture.blackId, "DRAW"
+        )
+        val wrongOpponent = runCatching {
+            TournamentManager.recordFixtureResult(
+                schedule, fixture.round, fixture.whiteId, "not-the-opponent", "DRAW"
+            )
+        }
+        val duplicate = runCatching {
+            TournamentManager.recordFixtureResult(
+                recorded, fixture.round, fixture.whiteId, fixture.blackId, "WHITE_WIN"
+            )
+        }
+        assertTrue(wrongOpponent.isFailure)
+        assertTrue(duplicate.isFailure)
     }
 
     @Test
