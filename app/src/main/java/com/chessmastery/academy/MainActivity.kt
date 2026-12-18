@@ -35,7 +35,7 @@ private val Ink = Color(0xFF18241E)
 private val Page = Color(0xFFF5F3ED)
 
 private enum class AcademyTab(val label: String, val icon: String) {
-    PLAY("Play", "♟"), LEARN("Learn", "▤"), PUZZLES("Puzzles", "✦"), PROGRESS("Progress", "◷")
+    PLAY("Play", "♟"), LEARN("Learn", "▤"), TUTOR("Tutor", "✧"), PUZZLES("Puzzles", "✦"), PROGRESS("Progress", "◷")
 }
 
 class MainActivity : ComponentActivity() {
@@ -100,6 +100,7 @@ private fun ChessMasteryApp() {
                     { saveProgress(lessons = lessonsCompleted + 1); lessonDone = true },
                     lessonDone
                 )
+                AcademyTab.TUTOR -> OfflineTutorScreen()
                 AcademyTab.PUZZLES -> PuzzleScreen(
                     puzzleIndex, puzzleAnswered, puzzleCorrect,
                     onAnswer = { correct ->
@@ -525,6 +526,80 @@ private fun PuzzleScreen(index: Int, answered: Boolean, correct: Boolean, onAnsw
             Text(if (correct) "Correct! Well done." else "Not quite. Review the idea below.", color = if (correct) Forest else Color(0xFF9B4B36), fontWeight = FontWeight.Bold)
             Text(puzzle.explanation, color = Ink)
             Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Next exercise") }
+        }
+    }
+}
+
+private data class TutorMessage(val fromLearner: Boolean, val text: String)
+
+private fun offlineTutorReply(question: String): String {
+    val q = question.lowercase()
+    return when {
+        "scotch" in q || "gambit" in q ->
+            "The Scotch Gambit begins 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Bc4. White prioritises rapid development, king safety and pressure on f7. Do not assume the gambit pawn must be recovered immediately. Which is more useful now: developing another piece or moving the same bishop again?"
+        "italian" in q || "giuoco" in q ->
+            "The Italian begins 1.e4 e5 2.Nf3 Nc6 3.Bc4. Aim for central control, coordinated development and castling. The bishop eyes f7, but an automatic attack is not always correct. What does castling achieve besides king safety?"
+        "taimanov" in q || "sicilian" in q ->
+            "The Taimanov starts 1.e4 c5 2.Nf3 e6 3.d4 cxd4 4.Nxd4 Nc6. Black challenges the centre asymmetrically and develops flexibly. Common ideas include ...Qc7, ...Nf6 and ...a6, chosen according to White's setup. Check whether White threatens e5 before selecting a plan."
+        "king's indian" in q || "kings indian" in q ->
+            "The King's Indian commonly develops ...Nf6, ...g6, ...Bg7 and ...d6, then castles. Black allows White space and later challenges the centre with ...e5 or ...c5 when appropriate. Do not start a pawn storm before development is ready."
+        "middlegame" in q || "middle game" in q ->
+            "Use this middlegame checklist: king safety, material balance, opponent threats, worst-placed piece, pawn breaks and open files. Choose a plan that fits the pawn structure. First identify your opponent's most forcing threat."
+        "endgame" in q ->
+            "Endgame foundations: activate your king, create and support passed pawns, put rooks behind passed pawns, and calculate pawn races precisely. In rook endings, activity can matter more than holding a passive pawn. Should your king remain passive after queens are exchanged?"
+        "blunder" in q || "mistake" in q || "hanging" in q ->
+            "Pause before every move: what did the opponent's last move attack? Are any of your pieces undefended? What checks, captures and threats will they have after your move? Does your move leave a piece en prise? Calculate their strongest reply, not only your intended line."
+        "fork" in q || "pin" in q || "skewer" in q || "tactic" in q ->
+            "For tactics, examine checks, captures and threats. A fork attacks multiple targets; a pin restricts a piece because moving it exposes a more valuable target or king; a skewer attacks a valuable piece that may move and expose another behind it. Calculate the opponent's best defence."
+        "castle" in q || "king safety" in q ->
+            "Castling usually improves king safety and connects rooks, but it is not automatic. Check whether the king's route and destination are safe, whether the centre is opening, and whether castling enters an attack."
+        "calculate" in q || "candidate" in q ->
+            "List two or three candidate moves. Prioritise checks, captures and threats. Calculate the opponent's strongest reply, continue until the position becomes quiet, then evaluate the result. Avoid calculating only the line you hope they choose."
+        "opening" in q || "repertoire" in q ->
+            "Your four core systems are Scotch Gambit and Italian Game as White, Taimanov Sicilian against 1.e4, and King's Indian Defence against 1.d4. Learn each move's purpose, typical pawn structures, middlegame plans and endgame transitions — not just move orders."
+        else ->
+            "I can coach your openings, tactics, calculation, king safety, middlegames, endgames and blunder prevention. Tell me the position, whose turn it is, and what move you are considering. A good first question in any position is: what changed after the opponent's last move, and what are they threatening?"
+    }
+}
+
+@Composable
+private fun OfflineTutorScreen() {
+    var question by remember { mutableStateOf("") }
+    var messages by remember {
+        mutableStateOf(listOf(TutorMessage(false, "Welcome to your offline chess coach. Ask about your four openings, tactics, calculation, middlegames, endgames or blunder prevention. I will guide your thinking with questions as well as explanations. This guided tutor uses built-in coaching material and works without internet.")))
+    }
+    val suggestions = listOf("How do I play the Scotch Gambit?", "How do I stop blundering?", "Explain middlegame planning", "Teach me rook endgames")
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("YOUR CHESS COACH", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("Ask. Calculate. Understand.", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("Offline guided tutor • Available without internet", color = Color.DarkGray, fontSize = 11.sp)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            messages.forEach { message ->
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = if (message.fromLearner) Color(0xFFE4EDE5) else Color.White)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(if (message.fromLearner) "YOU" else "CHESS COACH", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(message.text, color = Ink, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+        Text("TRY ASKING", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            suggestions.chunked(2).forEach { chipRow ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    chipRow.forEach { prompt -> AssistChip(onClick = { question = prompt }, label = { Text(prompt, fontSize = 10.sp) }) }
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(value = question, onValueChange = { question = it }, modifier = Modifier.weight(1f), placeholder = { Text("Ask your chess question…") }, maxLines = 3)
+            Button(onClick = {
+                val asked = question.trim()
+                if (asked.isNotEmpty()) {
+                    messages = messages + TutorMessage(true, asked) + TutorMessage(false, offlineTutorReply(asked))
+                    question = ""
+                }
+            }, enabled = question.isNotBlank()) { Text("Ask") }
         }
     }
 }
