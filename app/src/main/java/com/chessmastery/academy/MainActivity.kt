@@ -427,30 +427,49 @@ private fun LearnScreen(
         }
     } else {
         var repertoireSide by remember { mutableStateOf("WHITE") }
-        val visibleLessons = academyLessons.withIndex().filter { (_, lesson) ->
+        var selectedFamily by remember { mutableStateOf<String?>(null) }
+        val sideLessons = academyLessons.withIndex().filter { (_, lesson) ->
             if (repertoireSide == "WHITE") lesson.opening.startsWith("White repertoire")
             else lesson.opening.startsWith("Black repertoire")
         }
+        val families = sideLessons.groupBy { it.value.opening.substringAfter("•").trim() }.toSortedMap()
+        val familyLessons = selectedFamily?.let { family -> sideLessons.filter { it.value.opening.substringAfter("•").trim() == family } }.orEmpty()
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             Text("Opening repertoire", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Text("Choose a side, then study an opening and its named variations. Each course covers opening plans, middlegame strategy and endgame transitions.", color = Color.DarkGray, fontSize = 13.sp)
+            Text("Choose a side, select an opening, then study its variations and plans from opening to endgame.", color = Color.DarkGray, fontSize = 13.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = repertoireSide == "WHITE", onClick = { repertoireSide = "WHITE" }, label = { Text("White openings") })
-                FilterChip(selected = repertoireSide == "BLACK", onClick = { repertoireSide = "BLACK" }, label = { Text("Black openings") })
+                FilterChip(selected = repertoireSide == "WHITE", onClick = { repertoireSide = "WHITE"; selectedFamily = null }, label = { Text("White openings") })
+                FilterChip(selected = repertoireSide == "BLACK", onClick = { repertoireSide = "BLACK"; selectedFamily = null }, label = { Text("Black openings") })
             }
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                itemsIndexed(visibleLessons) { _, indexedLesson ->
-                    val index = indexedLesson.index
-                    val lesson = indexedLesson.value
-                    Card(
-                        Modifier.fillMaxWidth().clickable { onSelect(index) },
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(lesson.opening.substringAfter("•").trim(), color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Text(lesson.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                            Text(lesson.objective, color = Color.DarkGray, fontSize = 12.sp)
-                            Text("Study variation and plans →", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            if (selectedFamily != null) {
+                TextButton(onClick = { selectedFamily = null }) { Text("← All ${repertoireSide.lowercase()} openings") }
+                Text(selectedFamily.orEmpty(), color = Forest, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    itemsIndexed(familyLessons) { _, indexedLesson ->
+                        val index = indexedLesson.index
+                        val lesson = indexedLesson.value
+                        Card(Modifier.fillMaxWidth().clickable { onSelect(index) }, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(lesson.level.uppercase(), color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(lesson.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text(lesson.objective, color = Color.DarkGray, fontSize = 12.sp)
+                                Text("Study this variation →", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    itemsIndexed(families.entries.toList()) { _, entry ->
+                        val family = entry.key
+                        val count = entry.value.size
+                        Card(Modifier.fillMaxWidth().clickable { selectedFamily = family }, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(if (repertoireSide == "WHITE") "WHITE REPERTOIRE" else "BLACK REPERTOIRE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(family, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("$count course line(s) and variation(s)", color = Color.DarkGray, fontSize = 12.sp)
+                                Text("Explore opening →", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
                         }
                     }
                 }
