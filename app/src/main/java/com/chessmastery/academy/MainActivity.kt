@@ -553,12 +553,12 @@ private fun PlayScreen(resetVersion: Int) {
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(18.dp)) {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("LOCAL CHESS", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("PLAY ARENA  /  OFFLINE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Text(if (gameOver) if (board.isMated()) "Checkmate" else "Draw" else "${side} to move", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(if (board.isKingAttacked()) "King is in check" else "Select a piece, then a legal destination", color = Color.DarkGray, fontSize = 12.sp)
+                    Text(if (board.isKingAttacked()) "King is in check" else if (computerEnabled) "You: ${if (computerSide == "BLACK") "White" else "Black"}  •  Stockfish: $computerSide" else "Local two-player game  •  Select a legal destination", color = MutedText, fontSize = 12.sp)
                 }
                 OutlinedButton(onClick = {
                     board.loadFromFen(com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition)
@@ -621,6 +621,14 @@ private fun PlayScreen(resetVersion: Int) {
             }
         }
 
+        if (moveLog.isNotEmpty()) {
+            Card(colors = CardDefaults.cardColors(containerColor = DeepSurface), shape = RoundedCornerShape(12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("RECENT MOVES", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                    Text(moveLog.takeLast(8).mapIndexed { i, move -> "${moveLog.size - minOf(moveLog.size, 8) + i + 1}. $move" }.joinToString("   "), color = Ink, fontSize = 11.sp)
+                }
+            }
+        }
         OutlinedButton(onClick = {
             boardFlipped = !boardFlipped
             gamePrefs.edit().putBoolean("board_flipped", boardFlipped).apply()
@@ -636,10 +644,14 @@ private fun PlayScreen(resetVersion: Int) {
             Text("Tournament fixture active — finish this game to record its result. New Game and opponent changes are locked.", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
         if (computerEnabled) {
-            Text("You are ${if (computerSide == "BLACK") "White" else "Black"} • Stockfish is $computerSide", color = Color.DarkGray, fontSize = 11.sp)
-            Text("Computer strength: $computerElo Elo", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("CHOOSE YOUR SIDE", color = MutedText, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = computerSide == "BLACK", onClick = { computerSide = "BLACK"; gamePrefs.edit().putString("computer_side", computerSide).apply() }, label = { Text("♙  Play White", fontSize = 11.sp) }, modifier = Modifier.weight(1f))
+                FilterChip(selected = computerSide == "WHITE", onClick = { computerSide = "WHITE"; gamePrefs.edit().putString("computer_side", computerSide).apply() }, label = { Text("♟  Play Black", fontSize = 11.sp) }, modifier = Modifier.weight(1f))
+            }
+            Text("STOCKFISH PROFILE  •  $computerElo Elo", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Beginner" to 1320, "Club" to 1600, "Advanced" to 2000, "Expert" to 2400).forEach { (label, rating) ->
+                listOf("Starter" to 1320, "Club" to 1600, "Advanced" to 2000, "Expert" to 2400).forEach { (label, rating) ->
                     FilterChip(
                         selected = computerElo == rating,
                         onClick = {
@@ -747,7 +759,16 @@ private fun LearnScreen(
             }
         }
         Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextButton(onClick = { onSelect(-1) }) { Text("← All lessons") }
+            TextButton(onClick = { onSelect(-1) }) { Text("← Opening library") }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("LESSON ${selectedLesson + 1} OF ${academyLessons.size}", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                Text("${lesson.level.uppercase()}  •  ${if (isMastered) "MASTERED" else "IN PROGRESS"}", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
+            LinearProgressIndicator(progress = { (selectedLesson + 1).toFloat() / academyLessons.size }, modifier = Modifier.fillMaxWidth(), color = Forest, trackColor = CardSurface)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onSelect((selectedLesson - 1).coerceAtLeast(0)) }, enabled = selectedLesson > 0, modifier = Modifier.weight(1f)) { Text("← Previous") }
+                OutlinedButton(onClick = { onSelect((selectedLesson + 1).coerceAtMost(academyLessons.lastIndex)) }, enabled = selectedLesson < academyLessons.lastIndex, modifier = Modifier.weight(1f)) { Text("Next lesson →") }
+            }
             Text(lesson.opening.uppercase(), color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(lesson.title, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text(lesson.objective, color = MutedText, fontSize = 15.sp)
@@ -785,8 +806,14 @@ private fun LearnScreen(
                         Button(onClick = { lineStep = (lineStep + 1).coerceAtMost(lesson.uciMoves.size) }, enabled = lineStep < lesson.uciMoves.size, modifier = Modifier.weight(1f)) { Text("Next") }
                         OutlinedButton(onClick = { lineStep = lesson.uciMoves.size }, enabled = lineStep < lesson.uciMoves.size, modifier = Modifier.weight(1f)) { Text("End") }
                     }
-                    Text("Model line: ${lesson.moves}", color = MutedText, fontSize = 11.sp)
-                    Divider(color = Cream)
+                    Text("VARIATION SCORECARD", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                    Text("Main line: ${lesson.moves}", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Replay each move, then explain its purpose: development, centre control, king safety or a concrete threat.", color = MutedText, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Opening phase", color = MutedText, fontSize = 10.sp)
+                        Text("${lineStep}/${lesson.uciMoves.size} moves explored", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Divider(color = MutedText)
                     Text("OPENING RECALL CHALLENGE", color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     val nextMove = lesson.uciMoves.getOrNull(lineStep)
                     val moveChoices = remember(selectedLesson, lineStep) {
@@ -849,12 +876,12 @@ private fun LearnScreen(
             Text("Build a repertoire with purpose. Explore opening families, compare your study coverage and drill individual variations.", color = MutedText, fontSize = 13.sp)
             Text("$masteredCount / ${academyLessons.size} openings mastered • achievements are saved on this device", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Card(
-                colors = CardDefaults.cardColors(containerColor = Ink),
+                colors = CardDefaults.cardColors(containerColor = CardSurface),
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("YOUR REPERTOIRE", color = Color(0xFF9ED8BC), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+                    Text("YOUR REPERTOIRE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${academyLessons.count { it.opening.startsWith("White repertoire") }}", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
@@ -907,7 +934,7 @@ private fun LearnScreen(
                     itemsIndexed(families.entries.toList()) { _, entry ->
                         val family = entry.key
                         val count = entry.value.size
-                        Card(Modifier.fillMaxWidth().clickable { selectedFamily = family }, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Card(Modifier.fillMaxWidth().clickable { selectedFamily = family }, colors = CardDefaults.cardColors(containerColor = CardSurface)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (repertoireSide == "WHITE") "WHITE REPERTOIRE" else "BLACK REPERTOIRE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Text(family, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -965,14 +992,23 @@ private fun PuzzleScreen(index: Int, answered: Boolean, correct: Boolean, onAnsw
     }
     Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("TACTICAL TRAINING PATH", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
-        Text("Puzzle ${index + 1} of ${trainingPuzzles.size}", color = MutedText, fontSize = 12.sp)
+        val difficulty = when { index < 3 -> "FOUNDATION"; index < 7 -> "DEVELOPING"; else -> "CLUB LEVEL" }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("PUZZLE ${index + 1} OF ${trainingPuzzles.size}", color = MutedText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(difficulty, color = Forest, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+        }
         LinearProgressIndicator(progress = { (index + 1).toFloat() / trainingPuzzles.size }, modifier = Modifier.fillMaxWidth(), color = Forest, trackColor = CardSurface)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = CardSurface)) { Column(Modifier.padding(10.dp)) { Text("$overallAccuracy%", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold); Text("Accuracy", color = MutedText, fontSize = 10.sp) } }
             Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = CardSurface)) { Column(Modifier.padding(10.dp)) { Text("$currentStreak", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold); Text("Current streak", color = MutedText, fontSize = 10.sp) } }
             Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = CardSurface)) { Column(Modifier.padding(10.dp)) { Text("$totalCorrect", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold); Text("Solved", color = MutedText, fontSize = 10.sp) } }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(12.dp)) { Text(puzzle.theme, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Forest, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) }
+        Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(puzzle.theme, color = Forest, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                Text(when (difficulty) { "FOUNDATION" -> "Build recognition and learn the core pattern."; "DEVELOPING" -> "Calculate forcing replies and compare candidate moves."; else -> "Apply the motif under greater calculation pressure." }, color = MutedText, fontSize = 11.sp)
+            }
+        }
         Text(puzzle.question, color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         if (!answered) {
             TextButton(onClick = { hintVisible = !hintVisible }) { Text(if (hintVisible) "Hide hint" else "Show hint", color = Forest) }
@@ -1082,17 +1118,34 @@ private fun offlineTutorReply(question: String): String {
 @Composable
 private fun OfflineTutorScreen() {
     var question by remember { mutableStateOf("") }
+    var coachMode by remember { mutableStateOf("GUIDED") }
+    var coachFocus by remember { mutableStateOf("ALL-ROUND") }
     var messages by remember {
         mutableStateOf(listOf(TutorMessage(false, "Welcome to your offline chess coach. Ask about the expanded White and Black opening library, named variations, tactics, calculation, middlegames, endgames or blunder prevention. I will guide your thinking with questions as well as explanations. This guided tutor uses built-in coaching material and works without internet.")))
     }
-    val suggestions = listOf("How do I play the Scotch Gambit?", "How do I stop blundering?", "Explain middlegame planning", "Teach me rook endgames")
+    val suggestions = when (coachFocus) {
+        "OPENINGS" -> listOf("How do I play the Scotch Gambit?", "Explain the Italian Game", "Teach me the Sicilian Taimanov", "How should I build a repertoire?")
+        "TACTICS" -> listOf("How do I stop blundering?", "Explain knight forks", "How do pins work?", "How should I calculate forcing moves?")
+        "ENDGAMES" -> listOf("Teach me rook endgames", "How do I activate my king?", "Explain passed pawns", "How do I win king and pawn endings?")
+        else -> listOf("How do I play the Scotch Gambit?", "How do I stop blundering?", "Explain middlegame planning", "Teach me rook endgames")
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("YOUR CHESS COACH", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Text("Ask. Calculate. Understand.", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("Offline guided tutor • Available without internet", color = Color.DarkGray, fontSize = 11.sp)
+        Text("Offline guided tutor • Available without internet", color = MutedText, fontSize = 11.sp)
+        Text("COACHING STYLE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = coachMode == "GUIDED", onClick = { coachMode = "GUIDED" }, label = { Text("Guided coach") }, modifier = Modifier.weight(1f))
+            FilterChip(selected = coachMode == "QUICK", onClick = { coachMode = "QUICK" }, label = { Text("Quick tips") }, modifier = Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("ALL-ROUND", "OPENINGS", "TACTICS", "ENDGAMES").forEach { focus ->
+                FilterChip(selected = coachFocus == focus, onClick = { coachFocus = focus }, label = { Text(focus.lowercase().replaceFirstChar { it.uppercase() }, fontSize = 9.sp) })
+            }
+        }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             messages.forEach { message ->
-                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = if (message.fromLearner) Color(0xFFE4EDE5) else Color.White)) {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = if (message.fromLearner) Color(0xFF263B2B) else CardSurface)) {
                     Column(Modifier.padding(12.dp)) {
                         Text(if (message.fromLearner) "YOU" else "CHESS COACH", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         Text(message.text, color = Ink, fontSize = 13.sp)
@@ -1113,7 +1166,7 @@ private fun OfflineTutorScreen() {
             Button(onClick = {
                 val asked = question.trim()
                 if (asked.isNotEmpty()) {
-                    messages = messages + TutorMessage(true, asked) + TutorMessage(false, offlineTutorReply(asked))
+                    messages = messages + TutorMessage(true, asked) + TutorMessage(false, if (coachMode == "QUICK") offlineTutorReply(asked).take(420).let { if (it.length == 420) it.substringBeforeLast(" ") + "…" else it } else offlineTutorReply(asked))
                     question = ""
                 }
             }, enabled = question.isNotBlank()) { Text("Ask") }
@@ -1208,6 +1261,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
 
     Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Performance centre", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+        Text("YOUR TRAINING SCORECARD", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
         Text("A clear view of your training habits, game outcomes and tactical consistency.", color = MutedText, fontSize = 13.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf("7D", "30D", "90D", "1Y", "All").forEach { period ->
@@ -1221,7 +1275,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
         }
         Text(if (statsPeriod == "All") "ALL-TIME PERFORMANCE" else "PERFORMANCE • $statsPeriod", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProgressCard("Games", displayedGames, Modifier.weight(1f))
+            ProgressCard("Games", records.size, Modifier.weight(1f))
             ProgressCard("Lessons", lessons, Modifier.weight(1f))
             ProgressCard("Puzzles", puzzles, Modifier.weight(1f))
         }
@@ -1236,7 +1290,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
         }
         Text("Results are shown by winning colour because games may be played with either side.", color = Color.DarkGray, fontSize = 10.sp)
         Text("Spaced review: successful puzzles return after 1, 3, 7 and then 14 days; missed puzzles return after 10 minutes.", color = Color.DarkGray, fontSize = 11.sp)
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("ACHIEVEMENTS", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
         val awards = listOf(Triple("First game", "Complete one game", displayedGames >= 1), Triple("Opening student", "Complete five lessons", lessons >= 5), Triple("Tactics starter", "Solve ten puzzles", puzzles >= 10), Triple("Puzzle streak", "Build a three-puzzle streak", streak >= 3), Triple("Regular player", "Archive five games", records.size >= 5))
@@ -1349,7 +1403,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
                 val finalFen = if (isV2) parts.getOrNull(2).orEmpty() else parts.getOrNull(1).orEmpty()
                 val result = if (isV2) parts.getOrNull(3).orEmpty() else "Legacy game"
                 val moves = if (isV2) parts.getOrNull(4).orEmpty() else parts.getOrNull(2).orEmpty()
-                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Card(colors = CardDefaults.cardColors(containerColor = CardSurface)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Game ${records.size - originalIndex}" + (time?.let { " • " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: ""), color = Ink, fontWeight = FontWeight.Bold)
                         Text(result, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
