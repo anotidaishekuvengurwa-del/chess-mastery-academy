@@ -439,7 +439,7 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
                     standings.forEachIndexed { i, row ->
                         Text((i + 1).toString() + ". " + row.name + "   " + row.played + "  " + row.wins + "  " + row.draws + "  " + row.losses + "  " + row.byes + "  " + row.points, color = Ink, fontSize = 12.sp)
                     }
-                    Text("Scoring: win 3 • draw 1 • bye 1 • loss 0", color = Color.DarkGray, fontSize = 10.sp)
+                    Text("Scoring: win 3 • draw 1 • bye 1 • loss 0", color = MutedText, fontSize = 10.sp)
                 }
             }
             OutlinedButton(onClick = { prefs.edit().remove("results").apply(); matches = TournamentManager.createRoundRobin(players) }, enabled = activeFixture == null, modifier = Modifier.fillMaxWidth()) { Text("Reset results") }
@@ -531,7 +531,7 @@ private fun PlayScreen(resetVersion: Int) {
         }
     }
 
-    LaunchedEffect(revision, computerEnabled) {
+    LaunchedEffect(revision, computerEnabled, computerSide) {
         if (computerEnabled && side == computerSide && !gameOver && promotionMoves.isEmpty()) {
             engineThinking = true
             val position = fen
@@ -1502,7 +1502,7 @@ private fun GameReplayDialog(record: String, onDismiss: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(date, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(result, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text("Move $ply of ${moveList.size}", color = Color.DarkGray, fontSize = 12.sp)
+                Text("Move $ply of ${moveList.size}", color = MutedText, fontSize = 12.sp)
                 replayError?.let { Text(it, color = Color(0xFF9A5B16), fontSize = 11.sp) }
                 Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
                     repeat(8) { row ->
@@ -1512,7 +1512,7 @@ private fun GameReplayDialog(record: String, onDismiss: () -> Unit) {
                                 val piece = replayBoard.getPiece(Square.valueOf(square.uppercase()))
                                 Box(
                                     Modifier.weight(1f).fillMaxHeight()
-                                        .background(if ((row + col) % 2 == 0) Cream else Forest),
+                                        .background(if ((row + col) % 2 == 0) Cream else BoardDark),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (piece != Piece.NONE) Text(piece.getFanSymbol(), fontSize = 24.sp)
@@ -1529,7 +1529,7 @@ private fun GameReplayDialog(record: String, onDismiss: () -> Unit) {
                     Button(onClick = { ply = (ply + 1).coerceAtMost(moveList.size) }, enabled = ply < moveList.size && replayError == null, modifier = Modifier.weight(1f)) { Text("Next") }
                     OutlinedButton(onClick = { ply = moveList.size }, enabled = ply < moveList.size && replayError == null, modifier = Modifier.weight(1f)) { Text("End") }
                 }
-                Text(if (ply == 0) "Starting position" else "Last move: ${moveList[ply - 1]}", color = Color.DarkGray, fontSize = 11.sp)
+                Text(if (ply == 0) "Starting position" else "Last move: ${moveList[ply - 1]}", color = MutedText, fontSize = 11.sp)
                 Button(
                     onClick = {
                         analysisBusy = true
