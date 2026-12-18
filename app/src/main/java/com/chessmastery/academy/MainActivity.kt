@@ -971,15 +971,25 @@ private fun GameReplayDialog(record: String, onDismiss: () -> Unit) {
     val moveText = if (isV2) parts.getOrNull(4).orEmpty() else parts.getOrNull(2).orEmpty()
     val moveList = remember(record) { moveText.split(Regex("\\s+")).filter { it.isNotBlank() } }
     var ply by remember(record) { mutableIntStateOf(0) }
-    val replayBoard = remember(record, ply) {
-        Board().also { position ->
-            runCatching { position.loadFromFen(startFen) }
-            moveList.take(ply).forEach { uci ->
+    val replayState = remember(record, ply) {
+        val position = Board()
+        var error: String? = null
+        if (runCatching { position.loadFromFen(startFen) }.isFailure) {
+            error = "The saved starting position is invalid."
+        } else {
+            for (uci in moveList.take(ply)) {
                 val legal = position.legalMoves().firstOrNull { it.toString() == uci }
-                if (legal != null) position.doMove(legal, true)
+                if (legal == null) {
+                    error = "Replay stopped: saved move $uci is not legal in this position."
+                    break
+                }
+                position.doMove(legal, true)
             }
         }
+        position to error
     }
+    val replayBoard = replayState.first
+    val replayError = replayState.second
     val date = parts.getOrNull(0)?.toLongOrNull()?.let {
         java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it))
     } ?: "Saved game"
@@ -997,6 +1007,7 @@ private fun GameReplayDialog(record: String, onDismiss: () -> Unit) {
                 Text(date, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(result, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text("Move $ply of ${moveList.size}", color = Color.DarkGray, fontSize = 12.sp)
+                replayError?.let { Text(it, color = Color(0xFF9A5B16), fontSize = 11.sp) }
                 Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
                     repeat(8) { row ->
                         Row(Modifier.weight(1f)) {
@@ -1019,8 +1030,8 @@ private fun GameReplayDialog(record: String, onDismiss: () -> Unit) {
                     OutlinedButton(onClick = { ply = (ply - 1).coerceAtLeast(0) }, enabled = ply > 0, modifier = Modifier.weight(1f)) { Text("Previous") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { ply = (ply + 1).coerceAtMost(moveList.size) }, enabled = ply < moveList.size, modifier = Modifier.weight(1f)) { Text("Next") }
-                    OutlinedButton(onClick = { ply = moveList.size }, enabled = ply < moveList.size, modifier = Modifier.weight(1f)) { Text("End") }
+                    Button(onClick = { ply = (ply + 1).coerceAtMost(moveList.size) }, enabled = ply < moveList.size && replayError == null, modifier = Modifier.weight(1f)) { Text("Next") }
+                    OutlinedButton(onClick = { ply = moveList.size }, enabled = ply < moveList.size && replayError == null, modifier = Modifier.weight(1f)) { Text("End") }
                 }
                 Text(if (ply == 0) "Starting position" else "Last move: ${moveList[ply - 1]}", color = Color.DarkGray, fontSize = 11.sp)
                 Button(
