@@ -104,6 +104,22 @@ object TournamentManager {
         }
     }
     fun standings(players: List<TournamentPlayer>, matches: List<TournamentMatch>): List<TournamentStanding> {
+        val headToHead = players.associate { player ->
+            player.id to players.filter { it.id != player.id }.sumOf { opponent ->
+                matches.filter { match ->
+                    match.result != null &&
+                        ((match.whiteId == player.id && match.blackId == opponent.id) ||
+                         (match.blackId == player.id && match.whiteId == opponent.id))
+                }.sumOf { match ->
+                    when {
+                        match.result == "DRAW" -> 1
+                        match.whiteId == player.id && match.result == "WHITE_WIN" -> 3
+                        match.blackId == player.id && match.result == "BLACK_WIN" -> 3
+                        else -> 0
+                    }
+                }
+            }
+        }
         return players.map { player ->
             val games = matches.filter { it.result != null && (it.whiteId == player.id || it.blackId == player.id) }
             val wins = games.count {
@@ -120,6 +136,7 @@ object TournamentManager {
             }
             TournamentStanding(player.id, player.name, games.size, wins, draws, losses, wins * 3 + draws + byes, byes)
         }.sortedWith(compareByDescending<TournamentStanding> { it.points }
+            .thenByDescending { headToHead[it.playerId] ?: 0 }
             .thenByDescending { it.wins }
             .thenBy { it.name.lowercase() })
     }
