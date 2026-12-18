@@ -182,6 +182,7 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
         }
     }
     val players = names.mapIndexed { i, n -> TournamentPlayer(i.toString(), n) }
+    val activeFixture = prefs.getString("active_fixture", null)
     val standings = TournamentManager.standings(players, matches)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("OFFLINE COMPETITION", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -202,7 +203,10 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
                     prefs.edit().remove("results").remove("active_fixture").apply()
                     matches = emptyList()
                     created = false
-                }) { Text("Change players (resets results)") }
+                }, enabled = activeFixture == null) { Text("Change players (resets results)") }
+            }
+            if (activeFixture != null) {
+                Text("A tournament game is in progress. Finish it before changing players or resetting results.", color = Forest, fontSize = 11.sp)
             }
             val completedFixtures = matches.count { it.result != null }
             val totalFixtures = matches.size
@@ -267,7 +271,7 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
                     Text("Scoring: win 3 • draw 1 • bye 1 • loss 0", color = Color.DarkGray, fontSize = 10.sp)
                 }
             }
-            OutlinedButton(onClick = { prefs.edit().remove("results").apply(); matches = TournamentManager.createRoundRobin(players) }, modifier = Modifier.fillMaxWidth()) { Text("Reset results") }
+            OutlinedButton(onClick = { prefs.edit().remove("results").apply(); matches = TournamentManager.createRoundRobin(players) }, enabled = activeFixture == null, modifier = Modifier.fillMaxWidth()) { Text("Reset results") }
         }
     }
 }
