@@ -71,6 +71,9 @@ private fun ChessMasteryApp() {
     var puzzleCorrect by remember { mutableStateOf(false) }
     var replayRecord by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var profileEditorOpen by remember { mutableStateOf(false) }
+    var profileName by remember { mutableStateOf(prefs.getString("player_name", "Player").orEmpty()) }
+    var ratingGoal by remember { mutableIntStateOf(prefs.getInt("rating_goal", 1200)) }
     var confirmLocalReset by remember { mutableStateOf(false) }
     var offlineResetVersion by remember { mutableIntStateOf(0) }
 
@@ -111,7 +114,7 @@ private fun ChessMasteryApp() {
                 }
             }
             if (tab == AcademyTab.PLAY) {
-                LocalPlayerDashboard(gamesPlayed, lessonsCompleted, puzzlesSolved, onOpenProgress = { tab = AcademyTab.PROGRESS })
+                LocalPlayerDashboard(profileName, ratingGoal, gamesPlayed, lessonsCompleted, puzzlesSolved, onEditProfile = { profileEditorOpen = true }, onOpenProgress = { tab = AcademyTab.PROGRESS })
             }
             when (tab) {
                 AcademyTab.PLAY -> PlayScreen(offlineResetVersion)
@@ -170,6 +173,31 @@ private fun ChessMasteryApp() {
             }
         }
     }
+    if (profileEditorOpen) {
+        var draftName by remember(profileEditorOpen) { mutableStateOf(profileName) }
+        var draftGoal by remember(profileEditorOpen) { mutableIntStateOf(ratingGoal) }
+        AlertDialog(
+            onDismissRequest = { profileEditorOpen = false },
+            title = { Text("Your player profile") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("This profile is stored only on this device.", color = MutedText, fontSize = 12.sp)
+                    OutlinedTextField(value = draftName, onValueChange = { draftName = it.take(24) }, label = { Text("Display name") }, singleLine = true)
+                    Text("Target chess rating: $draftGoal", color = Ink, fontWeight = FontWeight.SemiBold)
+                    Slider(value = draftGoal.toFloat(), onValueChange = { draftGoal = (it.toInt() / 100) * 100 }, valueRange = 600f..2400f, steps = 17)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    profileName = draftName.trim().ifBlank { "Player" }
+                    ratingGoal = draftGoal
+                    prefs.edit().putString("player_name", profileName).putInt("rating_goal", ratingGoal).apply()
+                    profileEditorOpen = false
+                }) { Text("Save profile") }
+            },
+            dismissButton = { TextButton(onClick = { profileEditorOpen = false }) { Text("Cancel") } }
+        )
+    }
     if (settingsOpen) {
         AlertDialog(
             onDismissRequest = { settingsOpen = false },
@@ -219,7 +247,7 @@ private fun ChessMasteryApp() {
 
 
 @Composable
-private fun LocalPlayerDashboard(games: Int, lessons: Int, puzzles: Int, onOpenProgress: () -> Unit) {
+private fun LocalPlayerDashboard(playerName: String, ratingGoal: Int, games: Int, lessons: Int, puzzles: Int, onEditProfile: () -> Unit, onOpenProgress: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("academy_progress", 0) }
     val streak = prefs.getInt("puzzle_streak", 0)
@@ -232,10 +260,13 @@ private fun LocalPlayerDashboard(games: Int, lessons: Int, puzzles: Int, onOpenP
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text("YOUR CHESS JOURNEY", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
-                    Text("Welcome back, Player", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Local profile • Progress saved on this device", color = MutedText, fontSize = 11.sp)
+                    Text("Welcome back, $playerName", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Target rating: $ratingGoal • Saved on this device", color = MutedText, fontSize = 11.sp)
                 }
-                Box(Modifier.size(48.dp).background(Color(0xFF304238), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Text("♞", color = Forest, fontSize = 28.sp) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(48.dp).background(Color(0xFF304238), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Text(playerName.trim().firstOrNull()?.uppercase() ?: "♞", color = Forest, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
+                    TextButton(onClick = onEditProfile, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)) { Text("EDIT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 DashboardMetric("GAMES", games.toString(), Modifier.weight(1f))
