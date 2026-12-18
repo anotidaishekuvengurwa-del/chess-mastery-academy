@@ -863,6 +863,13 @@ private fun LearnScreen(
 ) {
     val achievementPrefs = LocalContext.current.getSharedPreferences("academy_progress", 0)
     var masteryRefresh by remember { mutableIntStateOf(0) }
+    var lastOpenedLesson by remember { mutableIntStateOf(achievementPrefs.getInt("last_opening_lesson", -1)) }
+    fun openLesson(index: Int) {
+        val safeIndex = index.coerceIn(0, academyLessons.lastIndex)
+        lastOpenedLesson = safeIndex
+        achievementPrefs.edit().putInt("last_opening_lesson", safeIndex).apply()
+        onSelect(safeIndex)
+    }
     val masteredCount = remember(masteryRefresh) { academyLessons.indices.count { achievementPrefs.getBoolean("opening_mastered_$it", false) } }
     if (selectedLesson >= 0) {
         val lesson = academyLessons[selectedLesson]
@@ -886,8 +893,8 @@ private fun LearnScreen(
             Text("COURSE MASTERY • $masteredCount / ${academyLessons.size} • $masteryPercent%", color = MutedText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             LinearProgressIndicator(progress = { masteryPercent / 100f }, modifier = Modifier.fillMaxWidth(), color = Forest, trackColor = CardSurface)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onSelect((selectedLesson - 1).coerceAtLeast(0)) }, enabled = selectedLesson > 0, modifier = Modifier.weight(1f)) { Text("← Previous") }
-                OutlinedButton(onClick = { onSelect((selectedLesson + 1).coerceAtMost(academyLessons.lastIndex)) }, enabled = selectedLesson < academyLessons.lastIndex, modifier = Modifier.weight(1f)) { Text("Next lesson →") }
+                OutlinedButton(onClick = { openLesson((selectedLesson - 1).coerceAtLeast(0)) }, enabled = selectedLesson > 0, modifier = Modifier.weight(1f)) { Text("← Previous") }
+                OutlinedButton(onClick = { openLesson((selectedLesson + 1).coerceAtMost(academyLessons.lastIndex)) }, enabled = selectedLesson < academyLessons.lastIndex, modifier = Modifier.weight(1f)) { Text("Next lesson →") }
             }
             Text(lesson.opening.uppercase(), color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(lesson.title, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -1001,6 +1008,28 @@ private fun LearnScreen(
             LinearProgressIndicator(progress = { if (academyLessons.isEmpty()) 0f else masteredCount.toFloat() / academyLessons.size }, modifier = Modifier.fillMaxWidth(), color = Forest, trackColor = CardSurface)
             Text("Build a repertoire with purpose. Explore opening families, compare your study coverage and drill individual variations.", color = MutedText, fontSize = 13.sp)
             Text("$masteredCount / ${academyLessons.size} openings mastered • achievements are saved on this device", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            if (lastOpenedLesson in academyLessons.indices) {
+                val lastLesson = academyLessons[lastOpenedLesson]
+                val lastMastered = achievementPrefs.getBoolean("opening_mastered_$lastOpenedLesson", false)
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { openLesson(lastOpenedLesson) },
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF183B2C)),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(if (lastMastered) "CONTINUE REVIEWING" else "PICK UP WHERE YOU LEFT OFF", color = AccentGold, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                            Text(lastLesson.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(if (lastMastered) "Previously studied • review this line" else "Lesson ${lastOpenedLesson + 1} • continue your study", color = Color(0xFFC4D2CA), fontSize = 11.sp)
+                        }
+                        Text("Continue →", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardSurface),
                 shape = RoundedCornerShape(20.dp),
@@ -1054,7 +1083,7 @@ private fun LearnScreen(
                     itemsIndexed(familyLessons) { _, indexedLesson ->
                         val index = indexedLesson.index
                         val lesson = indexedLesson.value
-                        Card(Modifier.fillMaxWidth().clickable { onSelect(index) }, colors = CardDefaults.cardColors(containerColor = CardSurface)) {
+                        Card(Modifier.fillMaxWidth().clickable { openLesson(index) }, colors = CardDefaults.cardColors(containerColor = CardSurface)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(lesson.level.uppercase(), color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Text(lesson.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
