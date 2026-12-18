@@ -842,7 +842,9 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
     val accuracy = if (attempts == 0) 0 else correct * 100 / attempts
     val records = remember { gamePrefs.getString("saved_games", "").orEmpty().lines().filter { it.isNotBlank() } }
     var archiveQuery by remember { mutableStateOf("") }
-    val filteredRecords = records.filter { it.contains(archiveQuery, ignoreCase = true) }
+    var oldestFirst by remember { mutableStateOf(false) }
+    val orderedRecords = if (oldestFirst) records.reversed() else records
+    val filteredRecords = orderedRecords.filter { it.contains(archiveQuery, ignoreCase = true) }
     val outcomes = remember(records) {
         records.mapNotNull { record ->
             val fields = record.split(",", limit = 5)
@@ -891,6 +893,9 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
         if (records.isEmpty()) {
             Text("Completed games appear here when you start a new game.", color = Color.DarkGray, fontSize = 12.sp)
         } else {
+            TextButton(onClick = { oldestFirst = !oldestFirst }) {
+                Text(if (oldestFirst) "Showing oldest first • Change order" else "Showing newest first • Change order", color = Forest)
+            }
             OutlinedTextField(
                 value = archiveQuery,
                 onValueChange = { archiveQuery = it },
