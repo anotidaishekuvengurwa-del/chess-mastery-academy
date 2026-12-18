@@ -5,7 +5,8 @@ Chess Mastery Academy is an offline-first Android chess training app built with 
 ## Current offline feature set
 
 - **Play:** legal chess moves, board interaction, game controls, saved local games, game replay, and Stockfish opponent/analysis support when the bundled native engine is available.
-- **Learn:** searchable opening catalogue for White and Black, annotated model move orders, opening/middlegame/endgame plans, interactive move-recall practice, and locally saved opening mastery achievements.
+- **Learn:** searchable opening catalogue for White and Black, explicit all-level / difficulty filters, annotated model move orders, opening/middlegame/endgame plans, interactive move-recall practice, and locally saved opening mastery achievements. The catalogue has no password-locked levels.
+- **Progress:** the dashboard, lesson library, and performance centre share one opening-course completion percentage based on mastered lessons. Date filters apply to game-result history; puzzle accuracy, streaks, and opening mastery are clearly identified as all-time statistics.
 - **Puzzles:** tactical training with answer feedback, puzzle themes, streaks, and spaced-review scheduling.
 - **Tutor:** curated offline chess explanations and guided prompts; it does not require a network service or an embedded AI API key.
 - **Tournament:** local round-robin scheduling, fixtures against Stockfish, manual result entry for other pairings, saved standings, and resumable active fixtures.
@@ -36,12 +37,12 @@ gradle :app:assembleDebug
 
 The CI workflow performs the same unit-test and debug-APK steps and uploads the generated APK as the `chess-mastery-academy-debug-apk` artifact for 14 days. The workflow downloads the official Stockfish 19 Android ARM64 release and places it in the app's native library directory before building.
 
-## Latest verified CI build
+## Build verification and current fixes
 
-- Commit: `36e0c6662180a24ee35b387d9469e2794980ed94`
-- CI run: [Android debug build #114](https://github.com/anotidaishekuvengurwa-del/chess-mastery-academy/actions/runs/50239816044)
-- Result: **passed** (unit-test step and debug APK build completed successfully).
-- APK artifact: open the run above, then download `chess-mastery-academy-debug-apk` under Artifacts.
+- Latest previously verified CI build: [Android debug build #128](https://github.com/anotidaishekuvengurwa-del/chess-mastery-academy/actions/runs/50243559876), commit `0e84f7899745eac0837116d2d3a06d6fe54fb083`.
+- That build passed the chess rules unit-test step and debug APK build, including Stockfish 19 ARM64 packaging.
+- Subsequent source commits add explicit learning-level filters, a shared mastered-opening completion percentage, clearer reporting-period labels, offline-access guidance, and completion-percentage unit tests. These newer commits still require a fresh CI build before release sign-off.
+- APK artifact from build #128: open the run above, then download `chess-mastery-academy-debug-apk` under Artifacts.
 
 ## Physical-device acceptance checklist
 
