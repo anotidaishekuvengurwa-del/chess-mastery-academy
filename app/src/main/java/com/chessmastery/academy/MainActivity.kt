@@ -637,8 +637,12 @@ private fun LearnScreen(
     onComplete: () -> Unit,
     completed: Boolean
 ) {
+    val achievementPrefs = LocalContext.current.getSharedPreferences("academy_progress", 0)
+    var masteryRefresh by remember { mutableIntStateOf(0) }
+    val masteredCount = academyLessons.indices.count { achievementPrefs.getBoolean("opening_mastered_$it", false) }
     if (selectedLesson >= 0) {
         val lesson = academyLessons[selectedLesson]
+        val isMastered = achievementPrefs.getBoolean("opening_mastered_$selectedLesson", false)
         var lineStep by remember(selectedLesson) { mutableIntStateOf(0) }
         val lessonBoard = remember(selectedLesson, lineStep) {
             Board().also { position ->
@@ -690,9 +694,14 @@ private fun LearnScreen(
                     Text("Model line: ${lesson.moves}", color = Color.DarkGray, fontSize = 11.sp)
                 }
             }
-            Button(onClick = onComplete, enabled = !completed, modifier = Modifier.fillMaxWidth()) {
-                Text(if (completed) "Lesson completed ✓" else "Mark lesson complete")
+            Button(onClick = {
+                achievementPrefs.edit().putBoolean("opening_mastered_$selectedLesson", true).apply()
+                masteryRefresh++
+                onComplete()
+            }, enabled = !completed && !isMastered, modifier = Modifier.fillMaxWidth()) {
+                Text(if (completed || isMastered) "Opening mastered ✓" else "Complete opening lesson")
             }
+            if (isMastered) Text("ACHIEVEMENT UNLOCKED • Opening learner", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
     } else {
         var repertoireSide by remember { mutableStateOf("WHITE") }
@@ -706,6 +715,7 @@ private fun LearnScreen(
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             Text("Opening laboratory", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
             Text("Build a repertoire with purpose. Explore opening families, compare your study coverage and drill individual variations.", color = MutedText, fontSize = 13.sp)
+            Text("$masteredCount / ${academyLessons.size} openings mastered • achievements are saved on this device", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Card(
                 colors = CardDefaults.cardColors(containerColor = Ink),
                 shape = RoundedCornerShape(20.dp),
@@ -745,6 +755,8 @@ private fun LearnScreen(
                                 Text(lesson.level.uppercase(), color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Text(lesson.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 Text(lesson.objective, color = Color.DarkGray, fontSize = 12.sp)
+                                val mastered = achievementPrefs.getBoolean("opening_mastered_$index", false)
+                                Text(if (mastered) "✓ MASTERED • Review anytime" else "Not mastered yet • Study this line", color = if (mastered) Forest else MutedText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 Text("Study this variation →", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
@@ -759,7 +771,12 @@ private fun LearnScreen(
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(if (repertoireSide == "WHITE") "WHITE REPERTOIRE" else "BLACK REPERTOIRE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Text(family, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                Text("$count course line(s) and variation(s)", color = Color.DarkGray, fontSize = 12.sp)
+                                val masteredInFamily = entry.value.count { indexed -> achievementPrefs.getBoolean("opening_mastered_${indexed.index}", false) }
+                                Text("$count course line(s) and variation(s) • $masteredInFamily mastered", color = Color.DarkGray, fontSize = 12.sp)
+                                LinearProgressIndicator(
+                                    progress = { if (count == 0) 0f else masteredInFamily.toFloat() / count },
+                                    modifier = Modifier.fillMaxWidth(), color = Forest
+                                )
                                 Text("Explore opening →", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
