@@ -654,7 +654,30 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
     val streak = progressPrefs.getInt("puzzle_streak", 0)
     val accuracy = if (attempts == 0) 0 else correct * 100 / attempts
     val records = remember { gamePrefs.getString("saved_games", "").orEmpty().lines().filter { it.isNotBlank() } }
-    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val outcomes = remember(records) {
+        records.mapNotNull { record ->
+            val fields = record.split(",", limit = 5)
+            if (fields.size >= 5) fields[3] else null
+        }
+    }
+    val wins = outcomes.count { "wins" in it.lowercase() && "draw" !in it.lowercase() }
+    val draws = outcomes.count { "draw" in it.lowercase() }
+    val losses = outcomes.count { outcome ->
+        ("wins" in outcome.lowercase() && "white wins" in outcome.lowercase()) ||
+            ("wins" in outcome.lowercase() && "black wins" in outcome.lowercase())
+    }.let { recordedWins ->
+        // The archive stores the winner, not the player's colour; expose decisive results separately below.
+        0
+    }
+    val decisiveGames = outcomes.count { "wins" in it.lowercase() }
+    val totalArchivedMoves = remember(records) {
+        records.sumOf { record ->
+            val fields = record.split(",", limit = 5)
+            val moveText = if (fields.size >= 5) fields[4] else fields.getOrNull(2).orEmpty()
+            moveText.split(Regex("\\s+")).count { it.isNotBlank() }
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Your progress", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("Your training totals are stored on this device.", color = Color.DarkGray, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -666,6 +689,12 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
             ProgressCard("Accuracy %", accuracy, Modifier.weight(1f))
             ProgressCard("Current streak", streak, Modifier.weight(1f))
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProgressCard("Archived wins", wins, Modifier.weight(1f))
+            ProgressCard("Archived draws", draws, Modifier.weight(1f))
+            ProgressCard("Moves played", totalArchivedMoves, Modifier.weight(1f))
+        }
+        Text("Win/loss records are not yet separated by player colour; the archive currently records the winner only.", color = Color.DarkGray, fontSize = 10.sp)
         Text("Spaced review: successful puzzles return after 1, 3, 7 and then 14 days; missed puzzles return after 10 minutes.", color = Color.DarkGray, fontSize = 11.sp)
         Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
