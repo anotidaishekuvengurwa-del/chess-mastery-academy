@@ -35,7 +35,7 @@ private val Ink = Color(0xFF18241E)
 private val Page = Color(0xFFF5F3ED)
 
 private enum class AcademyTab(val label: String, val icon: String) {
-    PLAY("Play", "♟"), LEARN("Learn", "▤"), TUTOR("Tutor", "✧"), PUZZLES("Puzzles", "✦"), PROGRESS("Progress", "◷")
+    PLAY("Play", "♟"), LEARN("Learn", "▤"), TUTOR("Tutor", "✧"), PUZZLES("Puzzles", "✦"), TOURNAMENT("Tournament", "🏆"), PROGRESS("Progress", "◷")
 }
 
 class MainActivity : ComponentActivity() {
@@ -130,12 +130,94 @@ private fun ChessMasteryApp() {
                         puzzleCorrect = false
                     }
                 )
+                AcademyTab.TOURNAMENT -> OfflineTournamentScreen()
                 AcademyTab.PROGRESS -> ProgressScreen(gamesPlayed, lessonsCompleted, puzzlesSolved, onReplay = { replayRecord = it })
             }
         }
     }
     replayRecord?.let { record ->
         GameReplayDialog(record = record, onDismiss = { replayRecord = null })
+    }
+}
+
+
+@Composable
+private fun OfflineTournamentScreen() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("academy_tournament", 0) }
+    var names by remember { mutableStateOf(prefs.getString("players", "You|Rival 1|Rival 2|Rival 3").orEmpty().split("|")) }
+    var matches by remember { mutableStateOf(emptyList<TournamentMatch>()) }
+    var created by remember { mutableStateOf(false) }
+    fun save(updated: List<TournamentMatch>) {
+        matches = updated
+        prefs.edit().putString("results", updated.joinToString(";") { it.round.toString() + "," + it.whiteId + "," + it.blackId + "," + it.result.orEmpty() }).apply()
+    }
+    fun create() {
+        val entrants = names.mapIndexed { i, n -> TournamentPlayer(i.toString(), n.trim()) }
+        if (entrants.size >= 2 && entrants.all { it.name.isNotBlank() }) {
+            names = entrants.map { it.name }
+            prefs.edit().putString("players", names.joinToString("|")).apply()
+            matches = TournamentManager.createRoundRobin(entrants)
+            prefs.getString("results", "").orEmpty().split(";").filter { it.isNotBlank() }.forEach { row ->
+                val p = row.split(",")
+                if (p.size == 4 && p[3].isNotBlank()) {
+                    val game = matches.firstOrNull { it.round == p[0].toIntOrNull() && it.whiteId == p[1] && it.blackId == p[2] }
+                    if (game != null) matches = TournamentManager.recordResult(matches, game.round, game.whiteId, p[3])
+                }
+            }
+            created = true
+        }
+    }
+    val players = names.mapIndexed { i, n -> TournamentPlayer(i.toString(), n) }
+    val standings = TournamentManager.standings(players, matches)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("OFFLINE COMPETITION", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("Round-robin tournament", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("Create a schedule, enter match results and track standings. Results are manual; matches are not automatically played by Stockfish.", color = Color.DarkGray, fontSize = 12.sp)
+        if (!created) {
+            Text("PLAYER NAMES", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            names.forEachIndexed { i, name ->
+                OutlinedTextField(value = name, onValueChange = { value -> names = names.toMutableList().also { it[i] = value } }, label = { Text("Player " + (i + 1)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            }
+            Button(onClick = { if (names.size < 8) names = names + ("Player " + (names.size + 1)) }, enabled = names.size < 8, modifier = Modifier.fillMaxWidth()) { Text("Add player") }
+            Button(onClick = { create() }, enabled = names.size >= 2 && names.all { it.isNotBlank() }, modifier = Modifier.fillMaxWidth()) { Text("Create tournament") }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("FIXTURES", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { created = false }) { Text("Edit players") }
+            }
+            matches.groupBy { it.round }.toSortedMap().forEach { (round, games) ->
+                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("Round " + round, color = Ink, fontWeight = FontWeight.Bold)
+                        games.forEach { game ->
+                            val white = names.getOrNull(game.whiteId.toIntOrNull() ?: -1) ?: "White"
+                            val black = names.getOrNull(game.blackId.toIntOrNull() ?: -1) ?: "Black"
+                            Text(white + " vs " + black, color = Ink, fontSize = 13.sp)
+                            if (game.result == null) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    OutlinedButton(onClick = { save(TournamentManager.recordResult(matches, game.round, game.whiteId, "WHITE_WIN")) }, modifier = Modifier.weight(1f)) { Text("1–0") }
+                                    OutlinedButton(onClick = { save(TournamentManager.recordResult(matches, game.round, game.whiteId, "DRAW")) }, modifier = Modifier.weight(1f)) { Text("½–½") }
+                                    OutlinedButton(onClick = { save(TournamentManager.recordResult(matches, game.round, game.whiteId, "BLACK_WIN")) }, modifier = Modifier.weight(1f)) { Text("0–1") }
+                                }
+                            } else {
+                                Text("Recorded: " + when (game.result) { "WHITE_WIN" -> "1–0"; "BLACK_WIN" -> "0–1"; else -> "½–½" }, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+            Text("STANDINGS", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Player                 P  W  D  L  Pts", color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    standings.forEachIndexed { i, row ->
+                        Text((i + 1).toString() + ". " + row.name + "   " + row.played + "  " + row.wins + "  " + row.draws + "  " + row.losses + "  " + row.points, color = Ink, fontSize = 12.sp)
+                    }
+                }
+            }
+            OutlinedButton(onClick = { prefs.edit().remove("results").apply(); matches = TournamentManager.createRoundRobin(players) }, modifier = Modifier.fillMaxWidth()) { Text("Reset results") }
+        }
     }
 }
 
