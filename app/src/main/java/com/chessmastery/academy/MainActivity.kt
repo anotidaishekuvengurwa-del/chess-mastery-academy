@@ -123,6 +123,9 @@ private fun ChessMasteryApp() {
                         puzzleAnswered = true
                         puzzleCorrect = correct
                         val attempts = prefs.getInt("puzzle_attempts", 0) + 1
+                        val themeKey = trainingPuzzles[puzzleIndex].theme.replace(Regex("[^A-Za-z0-9]+"), "_")
+                        val themeAttempts = prefs.getInt("theme_attempts_$themeKey", 0) + 1
+                        val themeCorrect = prefs.getInt("theme_correct_$themeKey", 0) + if (correct) 1 else 0
                         val solved = prefs.getInt("puzzle_correct", 0) + if (correct) 1 else 0
                         val streak = if (correct) prefs.getInt("puzzle_streak", 0) + 1 else 0
                         val previousSuccesses = prefs.getInt("puzzle_success_$puzzleIndex", 0)
@@ -130,6 +133,7 @@ private fun ChessMasteryApp() {
                         val intervalDays = when (nextSuccesses) { 1 -> 1L; 2 -> 3L; 3 -> 7L; else -> 14L }
                         val due = System.currentTimeMillis() + if (correct) intervalDays * 24L * 60L * 60L * 1000L else 10L * 60L * 1000L
                         prefs.edit().putInt("puzzle_attempts", attempts).putInt("puzzle_correct", solved)
+                            .putInt("theme_attempts_$themeKey", themeAttempts).putInt("theme_correct_$themeKey", themeCorrect)
                             .putInt("puzzle_streak", streak).putInt("puzzle_success_$puzzleIndex", nextSuccesses)
                             .putLong("puzzle_due_$puzzleIndex", due).apply()
                         if (correct) saveProgress(puzzles = puzzlesSolved + 1)
@@ -980,6 +984,12 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
     val correct = progressPrefs.getInt("puzzle_correct", 0)
     val streak = progressPrefs.getInt("puzzle_streak", 0)
     val accuracy = if (attempts == 0) 0 else correct * 100 / attempts
+    val themeStats = trainingPuzzles.map { it.theme }.distinct().map { theme ->
+        val key = theme.replace(Regex("[^A-Za-z0-9]+"), "_")
+        val tried = progressPrefs.getInt("theme_attempts_$key", 0)
+        val solved = progressPrefs.getInt("theme_correct_$key", 0)
+        Triple(theme, tried, if (tried == 0) 0 else solved * 100 / tried)
+    }
     val records = remember { gamePrefs.getString("saved_games", "").orEmpty().lines().filter { it.isNotBlank() } }
     var archiveQuery by remember { mutableStateOf("") }
     var oldestFirst by remember { mutableStateOf(false) }
@@ -1064,6 +1074,21 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
                 Text("2. Solve a few tactical exercises.", color = Ink)
                 Text("3. Play a slow game and review your decisions.", color = Ink)
                 Text("4. Repeat regularly and track your improvement.", color = Ink)
+            }
+        }
+        Text("TACTICAL PERFORMANCE  /  BY THEME", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
+        Text("Accuracy is calculated separately for each puzzle theme. Unattempted themes are not graded.", color = MutedText, fontSize = 11.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                themeStats.forEach { (theme, tried, themeAccuracy) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(theme, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(if (tried == 0) "Not attempted" else "$themeAccuracy% • $tried tries", color = if (tried == 0) MutedText else Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        LinearProgressIndicator(progress = { if (tried == 0) 0f else themeAccuracy / 100f }, modifier = Modifier.fillMaxWidth(), color = Forest)
+                    }
+                }
             }
         }
         Text("OPENING INTELLIGENCE  /  FROM YOUR GAMES", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
