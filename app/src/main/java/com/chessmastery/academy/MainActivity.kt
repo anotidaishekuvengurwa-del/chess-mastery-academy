@@ -267,49 +267,53 @@ private fun PlayScreen() {
     LaunchedEffect(gameOver, revision) {
         if (gameOver && moveLog.isNotEmpty()) {
             val signature = fen + "|" + moveLog.joinToString(" ")
+            val result = when {
+                board.isMated() -> if (board.getSideToMove().toString() == "WHITE") "Black wins" else "White wins"
+                board.isStaleMate() -> "Draw · stalemate"
+                board.isDraw() -> "Draw"
+                else -> "Completed"
+            }
             if (gamePrefs.getString("last_archived_signature", "") != signature) {
                 val archive = gamePrefs.getString("saved_games", "").orEmpty()
                 val startFen = com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition
-                val result = when {
-                    board.isMated() -> if (board.getSideToMove().toString() == "WHITE") "Black wins" else "White wins"
-                    board.isStaleMate() -> "Draw · stalemate"
-                    board.isDraw() -> "Draw"
-                    else -> "Completed"
-                }
                 val record = "${System.currentTimeMillis()},${startFen},${fen},${result},${moveLog.joinToString(" ")}"
                 gamePrefs.edit()
                     .putString("saved_games", listOf(record, archive).filter { it.isNotBlank() }.take(30).joinToString("\n"))
                     .putString("last_archived_signature", signature)
                     .apply()
-                val tournamentPrefs = context.getSharedPreferences("academy_tournament", 0)
-                val activeFixture = tournamentPrefs.getString("active_fixture", null)
-                if (activeFixture != null) {
-                    val fixture = activeFixture.split(",")
-                    if (fixture.size == 3) {
-                        val outcome = when {
-                            board.isMated() && board.getSideToMove().toString() == "BLACK" -> "WHITE_WIN"
-                            board.isMated() && board.getSideToMove().toString() == "WHITE" -> "BLACK_WIN"
-                            else -> "DRAW"
-                        }
-                        val oldResults = tournamentPrefs.getString("results", "").orEmpty()
-                        val currentPlayers = tournamentPrefs.getString("players", "").orEmpty().split("|")
-                        val schedule = TournamentManager.createRoundRobin(currentPlayers.mapIndexed { index, name -> TournamentPlayer(index.toString(), name) })
-                        val restored = TournamentManager.restoreResults(schedule, oldResults)
-                        val updated = runCatching {
-                            TournamentManager.recordFixtureResult(restored, fixture[0].toInt(), fixture[1], fixture[2], outcome)
-                        }.getOrNull()
-                        if (updated != null) {
-                            tournamentPrefs.edit()
-                                .putString("results", TournamentManager.serializeResults(updated))
-                                .remove("active_fixture")
-                                .apply()
-                        }
-                    } else {
-                        tournamentPrefs.edit().remove("active_fixture").apply()
-                    }
-                }
                 val progress = context.getSharedPreferences("academy_progress", 0)
                 progress.edit().putInt("games", progress.getInt("games", 0) + 1).apply()
+            }
+
+            // Tournament recording is independent of game-archive deduplication.
+            val tournamentPrefs = context.getSharedPreferences("academy_tournament", 0)
+            val activeFixture = tournamentPrefs.getString("active_fixture", null)
+            if (activeFixture != null) {
+                val fixture = activeFixture.split(",")
+                if (fixture.size == 3) {
+                    val outcome = when {
+                        board.isMated() && board.getSideToMove().toString() == "BLACK" -> "WHITE_WIN"
+                        board.isMated() && board.getSideToMove().toString() == "WHITE" -> "BLACK_WIN"
+                        else -> "DRAW"
+                    }
+                    val currentPlayers = tournamentPrefs.getString("players", "").orEmpty().split("|")
+                    val updated = runCatching {
+                        require(currentPlayers.size >= 2 && currentPlayers.all { it.isNotBlank() })
+                        val schedule = TournamentManager.createRoundRobin(
+                            currentPlayers.mapIndexed { index, name -> TournamentPlayer(index.toString(), name) }
+                        )
+                        val restored = TournamentManager.restoreResults(schedule, tournamentPrefs.getString("results", "").orEmpty())
+                        TournamentManager.recordFixtureResult(restored, fixture[0].toInt(), fixture[1], fixture[2], outcome)
+                    }.getOrNull()
+                    if (updated != null) {
+                        tournamentPrefs.edit()
+                            .putString("results", TournamentManager.serializeResults(updated))
+                            .remove("active_fixture")
+                            .apply()
+                    }
+                } else {
+                    tournamentPrefs.edit().remove("active_fixture").apply()
+                }
             }
         }
     }
