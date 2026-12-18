@@ -690,11 +690,27 @@ internal val trainingPuzzles = listOf(
 private fun PuzzleScreen(index: Int, answered: Boolean, correct: Boolean, onAnswer: (Boolean) -> Unit, onNext: () -> Unit) {
     val puzzle = trainingPuzzles[index]
     var chosen by remember(index) { mutableIntStateOf(-1) }
+    var hintVisible by remember(index) { mutableStateOf(false) }
+    val hint = when (puzzle.theme) {
+        "MATE IN ONE" -> "Look for a forcing queen move. Check every king escape square and whether the queen is protected."
+        "KNIGHT FORK" -> "Look for a knight move that gives check while attacking the queen. The king must respond to check."
+        "KING SAFETY" -> "Think about getting the king away from the centre and connecting your rooks."
+        "CALCULATION" -> "Start with forcing moves: checks, captures and direct threats."
+        "HANGING PIECES" -> "An undefended piece may still be tactically protected. Calculate the reply before capturing."
+        "FORKS" -> "A fork attacks two targets at the same time, often with one move."
+        "PINS" -> "Ask what valuable piece or king would be exposed if the pinned piece moved."
+        "DEFENCE FIRST" -> "Identify the opponent's immediate threat before choosing an attacking move."
+        else -> "Compare candidate moves and calculate your opponent's strongest reply."
+    }
     Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("TACTICAL TRAINING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Text("Puzzle ${index + 1} of ${trainingPuzzles.size}", color = Color.DarkGray, fontSize = 12.sp)
         Text(puzzle.theme, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text(puzzle.question, color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        if (!answered) {
+            TextButton(onClick = { hintVisible = !hintVisible }) { Text(if (hintVisible) "Hide hint" else "Show hint", color = Forest) }
+            if (hintVisible) Text(hint, color = Color.DarkGray, fontSize = 12.sp)
+        }
         if (puzzle.fen != null && puzzle.expectedMove != null) {
             var selectedSquare by remember(index) { mutableStateOf<String?>(null) }
             val puzzleBoard = remember(index) { Board().also { it.loadFromFen(puzzle.fen) } }
