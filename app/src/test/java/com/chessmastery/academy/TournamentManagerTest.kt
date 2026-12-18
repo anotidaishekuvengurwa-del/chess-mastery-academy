@@ -38,12 +38,17 @@ class TournamentManagerTest {
     fun resultsProduceThreeOneAndZeroPointStandings() {
         var matches = TournamentManager.createRoundRobin(fourPlayers)
         val firstRound = matches.filter { it.round == 1 }
-        matches = TournamentManager.recordResult(matches, 1, firstRound[0].whiteId, "WHITE_WIN")
-        matches = TournamentManager.recordResult(matches, 1, firstRound[1].whiteId, "DRAW")
+        val decisive = firstRound[0]
+        val drawn = firstRound[1]
+
+        matches = TournamentManager.recordResult(matches, 1, decisive.whiteId, "WHITE_WIN")
+        matches = TournamentManager.recordResult(matches, 1, drawn.whiteId, "DRAW")
+
         val table = TournamentManager.standings(fourPlayers, matches)
-        assertEquals(3, table.first { it.playerId == firstRound[0].whiteId }.points)
-        assertEquals(1, table.first { it.playerId == firstRound[1].whiteId }.points)
-        assertEquals(0, table.first { it.playerId == firstRound[1].blackId }.points)
+        assertEquals(3, table.first { it.playerId == decisive.whiteId }.points)
+        assertEquals(0, table.first { it.playerId == decisive.blackId }.points)
+        assertEquals(1, table.first { it.playerId == drawn.whiteId }.points)
+        assertEquals(1, table.first { it.playerId == drawn.blackId }.points)
         assertTrue(table.all { it.played <= 1 })
     }
 }
