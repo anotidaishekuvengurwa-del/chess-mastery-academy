@@ -130,7 +130,16 @@ private fun ChessMasteryApp() {
                         puzzleCorrect = false
                     }
                 )
-                AcademyTab.TOURNAMENT -> OfflineTournamentScreen()
+                AcademyTab.TOURNAMENT -> OfflineTournamentScreen(onPlayFixture = { round, whiteId, blackId ->
+                    context.getSharedPreferences("academy_games", 0).edit()
+                        .putString("current_fen", com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition)
+                        .putString("current_moves", "")
+                        .putBoolean("computer_enabled", true)
+                        .apply()
+                    context.getSharedPreferences("academy_tournament", 0).edit()
+                        .putString("active_fixture", round.toString() + "," + whiteId + "," + blackId).apply()
+                    tab = AcademyTab.PLAY
+                })
                 AcademyTab.PROGRESS -> ProgressScreen(gamesPlayed, lessonsCompleted, puzzlesSolved, onReplay = { replayRecord = it })
             }
         }
@@ -142,7 +151,7 @@ private fun ChessMasteryApp() {
 
 
 @Composable
-private fun OfflineTournamentScreen() {
+private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("academy_tournament", 0) }
     var names by remember { mutableStateOf(prefs.getString("players", "You|Rival 1|Rival 2|Rival 3").orEmpty().split("|")) }
@@ -195,6 +204,11 @@ private fun OfflineTournamentScreen() {
                             val black = names.getOrNull(game.blackId.toIntOrNull() ?: -1) ?: "Black"
                             Text(white + " vs " + black, color = Ink, fontSize = 13.sp)
                             if (game.result == null) {
+                                if (game.whiteId == "0") {
+                                    OutlinedButton(onClick = { onPlayFixture(game.round, game.whiteId, game.blackId) }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("Play as White vs Stockfish")
+                                    }
+                                }
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     OutlinedButton(onClick = { save(TournamentManager.recordResult(matches, game.round, game.whiteId, "WHITE_WIN")) }, modifier = Modifier.weight(1f)) { Text("1–0") }
                                     OutlinedButton(onClick = { save(TournamentManager.recordResult(matches, game.round, game.whiteId, "DRAW")) }, modifier = Modifier.weight(1f)) { Text("½–½") }
