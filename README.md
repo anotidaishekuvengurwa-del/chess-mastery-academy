@@ -37,14 +37,19 @@ gradle :app:assembleDebug
 
 The CI workflow performs the same unit-test and debug-APK steps and uploads the generated APK as the `chess-mastery-academy-debug-apk` artifact for 14 days. The workflow downloads the official Stockfish 19 Android ARM64 release and places it in the app's native library directory before building.
 
-## Build verification and current fixes
+## Build verification and release status
 
-- Latest previously verified CI build: [Android debug build #128](https://github.com/anotidaishekuvengurwa-del/chess-mastery-academy/actions/runs/50243559876), commit `0e84f7899745eac0837116d2d3a06d6fe54fb083`.
-- That build passed the chess rules unit-test step and debug APK build, including Stockfish 19 ARM64 packaging.
-- Subsequent source commits add explicit learning-level filters, a shared mastered-opening completion percentage, clearer reporting-period labels, offline-access guidance, and completion-percentage unit tests. These newer commits still require a fresh CI build before release sign-off.
-- APK artifact from build #128: open the run above, then download `chess-mastery-academy-debug-apk` under Artifacts.
+- Latest verified CI build: [Android debug build #136](https://github.com/anotidaishekuvengurwa-del/chess-mastery-academy/actions/runs/50321948472), commit `6af44be39adf4ad413be421faf0e90e3ee8e3b67`. It passed the configured unit tests and debug APK/source packaging pipeline.
+- The finalisation work continues in the current branch: game completion now updates the live dashboard counter, duplicate undo controls were removed, and undoing the engine's opening move no longer immediately triggers the same engine move again.
+- CI now checks that the app manifest does not request internet permission and that the built APK contains the Stockfish ARM64 native binary.
+- A successful CI build verifies compilation, unit tests and packaging. It does not prove physical-device behaviour or certify the interface as equivalent to Chess.com. Those require device acceptance and visual review.
+- Download the latest APK artifact from the most recent successful workflow run under Artifacts.
 
-## Physical-device acceptance checklist
+## Finalisation and physical-device acceptance checklist
+
+The offline release is ready for user acceptance only after the automated checks pass and the following device checklist is completed. The CI pipeline can verify source-level and packaging requirements; it cannot simulate every real-device interaction.
+
+
 
 The repository CI build is not a substitute for installing and testing on a real Android device. Before calling the offline edition accepted, verify:
 
