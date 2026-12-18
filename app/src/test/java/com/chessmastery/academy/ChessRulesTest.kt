@@ -54,4 +54,16 @@ class ChessRulesTest {
         board.loadFromFen("4k3/P7/8/8/8/8/8/4K3 w - - 0 1")
         assertTrue(board.legalMoves().any { it.toString().startsWith("a7a8") })
     }
+
+    @Test
+    fun boardOrientationMapsEverySquareExactlyOnce() {
+        val whiteView = (0..7).flatMap { row -> (0..7).map { col -> displaySquare(row, col, false) } }
+        val blackView = (0..7).flatMap { row -> (0..7).map { col -> displaySquare(row, col, true) } }
+        assertEquals(64, whiteView.toSet().size)
+        assertEquals(64, blackView.toSet().size)
+        assertEquals("a8", displaySquare(0, 0, false))
+        assertEquals("h1", displaySquare(7, 7, false))
+        assertEquals("h1", displaySquare(0, 0, true))
+        assertEquals("a8", displaySquare(7, 7, true))
+    }
 }
