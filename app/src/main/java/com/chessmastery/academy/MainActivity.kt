@@ -643,10 +643,10 @@ private fun LearnScreen(
 ) {
     val achievementPrefs = LocalContext.current.getSharedPreferences("academy_progress", 0)
     var masteryRefresh by remember { mutableIntStateOf(0) }
-    val masteredCount = academyLessons.indices.count { achievementPrefs.getBoolean("opening_mastered_$it", false) }
+    val masteredCount = remember(masteryRefresh) { academyLessons.indices.count { achievementPrefs.getBoolean("opening_mastered_$it", false) } }
     if (selectedLesson >= 0) {
         val lesson = academyLessons[selectedLesson]
-        val isMastered = achievementPrefs.getBoolean("opening_mastered_$selectedLesson", false)
+        val isMastered = remember(selectedLesson, masteryRefresh) { achievementPrefs.getBoolean("opening_mastered_$selectedLesson", false) }
         var lineStep by remember(selectedLesson) { mutableIntStateOf(0) }
         val lessonBoard = remember(selectedLesson, lineStep) {
             Board().also { position ->
