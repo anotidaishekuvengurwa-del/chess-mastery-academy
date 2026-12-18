@@ -20,7 +20,7 @@ class InteractivePuzzleTest {
                 failures += "${puzzle.theme}: expected move ${puzzle.expectedMove} is illegal"
             } else {
                 board.doMove(move, true)
-                if (puzzle.requiresMate && !board.isMated()) {
+                if (puzzle.requiresMate && !(board.isKingAttacked() && board.legalMoves().isEmpty())) {
                     failures += "${puzzle.theme}: solution does not produce checkmate"
                 }
                 if (puzzle.theme == "KNIGHT FORK") {
