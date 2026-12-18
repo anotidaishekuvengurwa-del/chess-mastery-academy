@@ -29,10 +29,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
-private val Forest = Color(0xFF527A63)
-private val Cream = Color(0xFFE9DDC8)
-private val Ink = Color(0xFF18241E)
-private val Page = Color(0xFFF5F3ED)
+private val Forest = Color(0xFF087F5B)
+private val Cream = Color(0xFFE7EBDD)
+private val Ink = Color(0xFF14251F)
+private val Page = Color(0xFFF3F6F3)
+private val CardSurface = Color(0xFFFFFFFF)
+private val MutedText = Color(0xFF66756D)
+private val AccentGold = Color(0xFFD6A84B)
 
 internal fun displaySquare(row: Int, col: Int, flipped: Boolean): String {
     require(row in 0..7 && col in 0..7)
@@ -80,7 +83,7 @@ private fun ChessMasteryApp() {
     Scaffold(
         containerColor = Page,
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
+            NavigationBar(containerColor = CardSurface, contentColor = Ink) {
                 AcademyTab.values().forEach { item ->
                     NavigationBarItem(
                         selected = tab == item,
@@ -98,11 +101,11 @@ private fun ChessMasteryApp() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("CHESS MASTERY", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text("Academy", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("♞  CHESS MASTERY", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                    Text("Academy", color = Ink, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("OFFLINE TRAINING", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("● OFFLINE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                     TextButton(onClick = { settingsOpen = true }) { Text("⚙ Settings", color = Forest, fontSize = 11.sp) }
                 }
             }
@@ -167,7 +170,7 @@ private fun ChessMasteryApp() {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Chess Mastery Academy works offline. Your games, tournament data, puzzle history and learning statistics are stored locally on this device.")
                     Text("Engine and board controls are available from the Play screen. Lesson and puzzle progress is saved automatically.")
-                    Text("App version: Offline training build", color = Color.DarkGray, fontSize = 12.sp)
+                    Text("App version: Offline training build", color = MutedText, fontSize = 12.sp)
                 }
             },
             confirmButton = { TextButton(onClick = { settingsOpen = false }) { Text("Close") } },
@@ -245,7 +248,7 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("OFFLINE COMPETITION", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Text("Round-robin tournament", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("Create a schedule, play your own fixtures against Stockfish, enter other results and track standings.", color = Color.DarkGray, fontSize = 12.sp)
+        Text("Create a schedule, play your own fixtures against Stockfish, enter other results and track standings.", color = MutedText, fontSize = 12.sp)
         if (!created) {
             Text("PLAYER NAMES", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             names.forEachIndexed { i, name ->
@@ -288,7 +291,7 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
             )
             if (completedFixtures == totalFixtures && totalFixtures > 0) {
                 val champion = standings.firstOrNull()
-                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Card(colors = CardDefaults.cardColors(containerColor = CardSurface)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("TOURNAMENT COMPLETE", color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         Text("Champion: ${champion?.name ?: "—"}", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -701,11 +704,34 @@ private fun LearnScreen(
         val families = sideLessons.groupBy { it.value.opening.substringAfter("•").trim() }.toSortedMap()
         val familyLessons = selectedFamily?.let { family -> sideLessons.filter { it.value.opening.substringAfter("•").trim() == family } }.orEmpty()
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-            Text("Opening repertoire", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Text("Choose a side, select an opening, then study its variations and plans from opening to endgame.", color = Color.DarkGray, fontSize = 13.sp)
+            Text("Opening laboratory", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Build a repertoire with purpose. Explore opening families, compare your study coverage and drill individual variations.", color = MutedText, fontSize = 13.sp)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Ink),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("YOUR REPERTOIRE", color = Color(0xFF9ED8BC), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("${academyLessons.count { it.opening.startsWith("White repertoire") }}", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("White study lines", color = Color(0xFFC4D2CA), fontSize = 11.sp)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text("${academyLessons.count { it.opening.startsWith("Black repertoire") }}", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Black study lines", color = Color(0xFFC4D2CA), fontSize = 11.sp)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text("${families.size}", color = AccentGold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Families shown", color = Color(0xFFC4D2CA), fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = repertoireSide == "WHITE", onClick = { repertoireSide = "WHITE"; selectedFamily = null }, label = { Text("White openings") })
-                FilterChip(selected = repertoireSide == "BLACK", onClick = { repertoireSide = "BLACK"; selectedFamily = null }, label = { Text("Black openings") })
+                FilterChip(selected = repertoireSide == "WHITE", onClick = { repertoireSide = "WHITE"; selectedFamily = null }, label = { Text("♙  White") })
+                FilterChip(selected = repertoireSide == "BLACK", onClick = { repertoireSide = "BLACK"; selectedFamily = null }, label = { Text("♟  Black") })
             }
             if (selectedFamily != null) {
                 TextButton(onClick = { selectedFamily = null }) { Text("← All ${repertoireSide.lowercase()} openings") }
@@ -969,8 +995,8 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
         }
     }
     Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Your progress", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("Your training totals are stored on this device.", color = Color.DarkGray, fontSize = 13.sp)
+        Text("Performance centre", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+        Text("A clear view of your training habits, game outcomes and tactical consistency.", color = MutedText, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProgressCard("Games", displayedGames, Modifier.weight(1f))
             ProgressCard("Lessons", lessons, Modifier.weight(1f))
@@ -996,7 +1022,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
                 Text("4. Repeat regularly and track your improvement.", color = Ink)
             }
         }
-        Text("RECENT GAME ARCHIVE", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text("GAME HISTORY  /  RECENT", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
         if (records.isEmpty()) {
             Text("Completed games appear here when you start a new game.", color = Color.DarkGray, fontSize = 12.sp)
         } else {
