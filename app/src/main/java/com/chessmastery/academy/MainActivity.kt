@@ -308,6 +308,7 @@ private fun PlayScreen() {
     var selected by remember { mutableStateOf<String?>(null) }
     var promotionMoves by remember { mutableStateOf<List<Move>>(emptyList()) }
     var computerEnabled by remember { mutableStateOf(gamePrefs.getBoolean("computer_enabled", true)) }
+    var boardFlipped by remember { mutableStateOf(gamePrefs.getBoolean("board_flipped", false)) }
     var computerSide by remember { mutableStateOf(gamePrefs.getString("computer_side", "BLACK").orEmpty()) }
     var computerElo by remember { mutableIntStateOf(gamePrefs.getInt("computer_elo", 1400).coerceIn(1320, 2400)) }
     var engineThinking by remember { mutableStateOf(false) }
@@ -422,7 +423,9 @@ private fun PlayScreen() {
             repeat(8) { row ->
                 Row(Modifier.weight(1f)) {
                     repeat(8) { col ->
-                        val square = "${'a' + col}${8 - row}"
+                        val fileIndex = if (boardFlipped) 7 - col else col
+                        val rank = if (boardFlipped) row + 1 else 8 - row
+                        val square = "${'a' + fileIndex}$rank"
                         val piece = board.getPiece(Square.valueOf(square.uppercase()))
                         val symbol = if (piece == Piece.NONE) "" else piece.getFanSymbol()
                         val isSelected = selected == square
@@ -458,14 +461,18 @@ private fun PlayScreen() {
                         ) {
                             if (symbol.isNotEmpty()) Text(symbol, fontSize = 28.sp)
                             if (isTarget && symbol.isEmpty()) Box(Modifier.size(10.dp).background(Color(0x88505A50), RoundedCornerShape(50)))
-                            if (col == 0) Text("${8-row}", Modifier.align(Alignment.TopStart).padding(2.dp), color = if (row % 2 == 0) Forest else Cream, fontSize = 8.sp)
-                            if (row == 7) Text("${'a'+col}", Modifier.align(Alignment.BottomEnd).padding(2.dp), color = if (col % 2 == 0) Forest else Cream, fontSize = 8.sp)
+                            if (col == 0) Text("$rank", Modifier.align(Alignment.TopStart).padding(2.dp), color = if ((row + col) % 2 == 0) Forest else Cream, fontSize = 8.sp)
+                            if (row == 7) Text("${'a'+fileIndex}", Modifier.align(Alignment.BottomEnd).padding(2.dp), color = if ((row + col) % 2 == 0) Forest else Cream, fontSize = 8.sp)
                         }
                     }
                 }
             }
         }
 
+        OutlinedButton(onClick = {
+            boardFlipped = !boardFlipped
+            gamePrefs.edit().putBoolean("board_flipped", boardFlipped).apply()
+        }, modifier = Modifier.fillMaxWidth()) { Text(if (boardFlipped) "Show White side" else "Show Black side") }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Play against Stockfish", modifier = Modifier.weight(1f), color = Ink, fontWeight = FontWeight.SemiBold)
             Switch(checked = computerEnabled, onCheckedChange = {
