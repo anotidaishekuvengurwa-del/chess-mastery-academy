@@ -182,7 +182,9 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
         }
     }
     val players = names.mapIndexed { i, n -> TournamentPlayer(i.toString(), n) }
-    val activeFixture = prefs.getString("active_fixture", null)
+    var activeFixture by remember { mutableStateOf(prefs.getString("active_fixture", null)) }
+    val activeFixtureMatch = TournamentManager.findActiveFixture(matches, activeFixture)
+    val invalidActiveFixture = created && matches.isNotEmpty() && !activeFixture.isNullOrBlank() && activeFixtureMatch == null
     val standings = TournamentManager.standings(players, matches)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("OFFLINE COMPETITION", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -208,11 +210,17 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
                     created = false
                 }, enabled = activeFixture == null) { Text("Change players (resets results)") }
             }
-            if (activeFixture != null) {
+            if (activeFixtureMatch != null) {
                 Text("A tournament game is in progress. Finish it before changing players or resetting results.", color = Forest, fontSize = 11.sp)
                 Button(onClick = onResumeFixture, modifier = Modifier.fillMaxWidth()) {
                     Text("Resume active tournament game")
                 }
+            } else if (invalidActiveFixture) {
+                Text("The saved tournament-game link no longer matches an unfinished fixture. Your schedule and recorded results are preserved.", color = Color(0xFF9A5B16), fontSize = 11.sp)
+                OutlinedButton(onClick = {
+                    prefs.edit().remove("active_fixture").apply()
+                    activeFixture = null
+                }, modifier = Modifier.fillMaxWidth()) { Text("Clear invalid tournament-game link") }
             }
             val completedFixtures = matches.count { it.result != null }
             val totalFixtures = matches.size
