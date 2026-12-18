@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -358,7 +360,7 @@ private fun LearnScreen(
                 }
             }
         }
-        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TextButton(onClick = { onSelect(-1) }) { Text("← All lessons") }
             Text(lesson.opening.uppercase(), color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(lesson.title, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -435,7 +437,7 @@ private val trainingPuzzles = listOf(
 private fun PuzzleScreen(index: Int, answered: Boolean, correct: Boolean, onAnswer: (Boolean) -> Unit, onNext: () -> Unit) {
     val puzzle = trainingPuzzles[index]
     var chosen by remember(index) { mutableIntStateOf(-1) }
-    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("TACTICAL TRAINING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Text("Puzzle ${index + 1} of ${trainingPuzzles.size}", color = Color.DarkGray, fontSize = 12.sp)
         Text(puzzle.theme, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -507,6 +509,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
     val context = LocalContext.current
     val progressPrefs = remember { context.getSharedPreferences("academy_progress", 0) }
     val gamePrefs = remember { context.getSharedPreferences("academy_games", 0) }
+    val displayedGames = progressPrefs.getInt("games", games)
     val attempts = progressPrefs.getInt("puzzle_attempts", 0)
     val correct = progressPrefs.getInt("puzzle_correct", 0)
     val streak = progressPrefs.getInt("puzzle_streak", 0)
@@ -516,7 +519,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
         Text("Your progress", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("Your training totals are stored on this device.", color = Color.DarkGray, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProgressCard("Games", games, Modifier.weight(1f))
+            ProgressCard("Games", displayedGames, Modifier.weight(1f))
             ProgressCard("Lessons", lessons, Modifier.weight(1f))
             ProgressCard("Puzzles", puzzles, Modifier.weight(1f))
         }
