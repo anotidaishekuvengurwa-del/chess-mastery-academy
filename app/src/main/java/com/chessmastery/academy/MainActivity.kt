@@ -25,6 +25,7 @@ import com.github.bhlangonijr.chesslib.Square
 import com.github.bhlangonijr.chesslib.move.Move
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 private val Forest = Color(0xFF527A63)
 private val Cream = Color(0xFFE9DDC8)
@@ -149,6 +150,9 @@ private fun PlayScreen() {
     var computerElo by remember { mutableIntStateOf(1400) }
     var engineThinking by remember { mutableStateOf(false) }
     var engineError by remember { mutableStateOf(false) }
+    var analysisText by remember { mutableStateOf<String?>(null) }
+    var analysisBusy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val legalMoves = remember(revision) { board.legalMoves() }
     val fen = remember(revision) { board.getFen() }
     val gameOver = remember(revision) { board.isMated() || board.isStaleMate() || board.isDraw() }
@@ -262,6 +266,22 @@ private fun PlayScreen() {
             Slider(value = computerElo.toFloat(), onValueChange = { computerElo = it.toInt() }, valueRange = 1320f..2400f)
         }
         if (engineThinking) Text("Stockfish is thinking…", color = Forest, fontWeight = FontWeight.Bold)
+        Button(
+            onClick = {
+                analysisBusy = true
+                analysisText = null
+                val position = fen
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) { StockfishEngine.analyze(context, position) }
+                    analysisText = result?.let { "Engine evaluation: ${it.evaluation} • depth ${it.depth} • best move ${it.bestMove ?: "none"}" }
+                        ?: "Analysis unavailable. Check that Stockfish is installed correctly."
+                    analysisBusy = false
+                }
+            },
+            enabled = !analysisBusy && !engineThinking,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (analysisBusy) "Analysing…" else "Analyse position") }
+        analysisText?.let { Text(it, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
         if (engineError) Text("Stockfish could not start or return a move. Check the installed build and try a new game.", color = Color(0xFF9B4B36), fontSize = 11.sp)
         Text(
             "Legal moves are validated locally. Castling, en passant, promotion and check rules come from the chess rules library.",
