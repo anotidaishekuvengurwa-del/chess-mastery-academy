@@ -696,6 +696,37 @@ private fun LearnScreen(
                         OutlinedButton(onClick = { lineStep = lesson.uciMoves.size }, enabled = lineStep < lesson.uciMoves.size, modifier = Modifier.weight(1f)) { Text("End") }
                     }
                     Text("Model line: ${lesson.moves}", color = Color.DarkGray, fontSize = 11.sp)
+                    Divider(color = Cream)
+                    Text("OPENING RECALL CHALLENGE", color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    val nextMove = lesson.uciMoves.getOrNull(lineStep)
+                    val moveChoices = remember(selectedLesson, lineStep) {
+                        val legalChoices = lessonBoard.legalMoves().map { it.toString() }
+                        (listOfNotNull(nextMove) + legalChoices.filter { it != nextMove }.take(3)).distinct()
+                    }
+                    var quizChoice by remember(selectedLesson, lineStep) { mutableStateOf<String?>(null) }
+                    Text(if (nextMove == null) "You have reached the end of this model line." else "Which move comes next? Choose the correct legal move.")
+                    moveChoices.forEach { choice ->
+                        OutlinedButton(
+                            onClick = { if (quizChoice == null) quizChoice = choice },
+                            enabled = quizChoice == null,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(choice) }
+                    }
+                    if (quizChoice != null) {
+                        val correct = quizChoice == nextMove
+                        Text(
+                            if (correct) "Correct! The move is $nextMove." else "Not quite. The correct move is $nextMove. Review the position, then try again.",
+                            color = if (correct) Forest else Color(0xFFB45309),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (correct) {
+                            Button(onClick = { lineStep = (lineStep + 1).coerceAtMost(lesson.uciMoves.size) }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Play next move")
+                            }
+                        } else {
+                            TextButton(onClick = { quizChoice = null }) { Text("Try again") }
+                        }
+                    }
                 }
             }
             Button(onClick = {
