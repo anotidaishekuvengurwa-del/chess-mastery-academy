@@ -766,6 +766,7 @@ private fun LearnScreen(
     val masteredCount = remember(masteryRefresh) { academyLessons.indices.count { achievementPrefs.getBoolean("opening_mastered_$it", false) } }
     if (selectedLesson >= 0) {
         val lesson = academyLessons[selectedLesson]
+        val masteryPercent = completionPercent(masteredCount, academyLessons.size)
         val isMastered = remember(selectedLesson, masteryRefresh) { achievementPrefs.getBoolean("opening_mastered_$selectedLesson", false) }
         var lineStep by remember(selectedLesson) { mutableIntStateOf(0) }
         val lessonBoard = remember(selectedLesson, lineStep) {
@@ -782,7 +783,8 @@ private fun LearnScreen(
                 Text("LESSON ${selectedLesson + 1} OF ${academyLessons.size}", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                 Text("${lesson.level.uppercase()}  •  ${if (isMastered) "MASTERED" else "IN PROGRESS"}", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
-            LinearProgressIndicator(progress = { (selectedLesson + 1).toFloat() / academyLessons.size }, modifier = Modifier.fillMaxWidth(), color = Forest, trackColor = CardSurface)
+            Text("COURSE MASTERY • $masteredCount / ${academyLessons.size} • $masteryPercent%", color = MutedText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            LinearProgressIndicator(progress = { masteryPercent / 100f }, modifier = Modifier.fillMaxWidth(), color = Forest, trackColor = CardSurface)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { onSelect((selectedLesson - 1).coerceAtLeast(0)) }, enabled = selectedLesson > 0, modifier = Modifier.weight(1f)) { Text("← Previous") }
                 OutlinedButton(onClick = { onSelect((selectedLesson + 1).coerceAtMost(academyLessons.lastIndex)) }, enabled = selectedLesson < academyLessons.lastIndex, modifier = Modifier.weight(1f)) { Text("Next lesson →") }
