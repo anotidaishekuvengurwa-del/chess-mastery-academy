@@ -280,6 +280,8 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
 private fun PlayScreen() {
     val context = LocalContext.current
     val gamePrefs = remember { context.getSharedPreferences("academy_games", 0) }
+    val tournamentPrefs = remember { context.getSharedPreferences("academy_tournament", 0) }
+    val activeTournamentFixture = remember { tournamentPrefs.getString("active_fixture", null) }
     val savedFen = remember { gamePrefs.getString("current_fen", null) }
     val board = remember { Board().also { if (savedFen != null) runCatching { it.loadFromFen(savedFen) } } }
     var moveLog by remember { mutableStateOf(gamePrefs.getString("current_moves", "").orEmpty().split("|").filter { it.isNotBlank() }) }
@@ -391,7 +393,7 @@ private fun PlayScreen() {
                     moveLog = emptyList()
                     gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", "").apply()
                     selected = null; revision++
-                }) {
+                }, enabled = activeTournamentFixture == null) {
                     Text("New game")
                 }
             }
@@ -450,7 +452,10 @@ private fun PlayScreen() {
             Switch(checked = computerEnabled, onCheckedChange = {
                 computerEnabled = it
                 gamePrefs.edit().putBoolean("computer_enabled", it).apply()
-            })
+            }, enabled = activeTournamentFixture == null)
+        }
+        if (activeTournamentFixture != null) {
+            Text("Tournament fixture active — finish this game to record its result. New Game and opponent changes are locked.", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
         if (computerEnabled) {
             Text("You are ${if (computerSide == "BLACK") "White" else "Black"} • Stockfish is $computerSide", color = Color.DarkGray, fontSize = 11.sp)
