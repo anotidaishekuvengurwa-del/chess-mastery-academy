@@ -197,7 +197,30 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("FIXTURES", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { created = false }) { Text("Edit players") }
+                TextButton(onClick = {
+                    // Changing the field invalidates the old pairings and their results.
+                    prefs.edit().remove("results").remove("active_fixture").apply()
+                    matches = emptyList()
+                    created = false
+                }) { Text("Change players (resets results)") }
+            }
+            val completedFixtures = matches.count { it.result != null }
+            val totalFixtures = matches.size
+            Text("Tournament progress: $completedFixtures / $totalFixtures fixtures completed", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            LinearProgressIndicator(
+                progress = { if (totalFixtures == 0) 0f else completedFixtures.toFloat() / totalFixtures },
+                modifier = Modifier.fillMaxWidth(),
+                color = Forest
+            )
+            if (completedFixtures == totalFixtures && totalFixtures > 0) {
+                val champion = standings.firstOrNull()
+                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("TOURNAMENT COMPLETE", color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text("Champion: ${champion?.name ?: "—"}", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("${champion?.points ?: 0} points", color = Color.DarkGray, fontSize = 12.sp)
+                    }
+                }
             }
             matches.groupBy { it.round }.toSortedMap().forEach { (round, games) ->
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
