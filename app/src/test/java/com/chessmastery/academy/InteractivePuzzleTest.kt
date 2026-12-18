@@ -1,6 +1,8 @@
 package com.chessmastery.academy
 
 import com.github.bhlangonijr.chesslib.Board
+import com.github.bhlangonijr.chesslib.Piece
+import com.github.bhlangonijr.chesslib.Square
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,8 +24,8 @@ class InteractivePuzzleTest {
                     failures += "${puzzle.theme}: solution does not produce checkmate"
                 }
                 if (puzzle.theme == "KNIGHT FORK") {
-                    val queenStillAttacked = board.legalMoves().any { it.toString().startsWith("b5") }
-                    if (!board.isKingAttacked() || !queenStillAttacked) {
+                    val queenRemainsOnForkSquare = board.getPiece(Square.F7) == Piece.BLACK_QUEEN
+                    if (!board.isKingAttacked() || !queenRemainsOnForkSquare) {
                         failures += "KNIGHT FORK: move must check the king and leave the queen attacked"
                     }
                 }
