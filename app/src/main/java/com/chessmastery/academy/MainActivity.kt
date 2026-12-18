@@ -226,21 +226,29 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text("Round " + round, color = Ink, fontWeight = FontWeight.Bold)
+                        val byePlayer = players.firstOrNull { player -> games.none { it.whiteId == player.id || it.blackId == player.id } }
+                        byePlayer?.let { Text(it.name + " — BYE (+1 point)", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                         games.forEach { game ->
                             val white = names.getOrNull(game.whiteId.toIntOrNull() ?: -1) ?: "White"
                             val black = names.getOrNull(game.blackId.toIntOrNull() ?: -1) ?: "Black"
                             Text(white + " vs " + black, color = Ink, fontSize = 13.sp)
                             if (game.result == null) {
-                                if (game.whiteId == "0" || game.blackId == "0") {
+                                val fixtureKey = game.round.toString() + "," + game.whiteId + "," + game.blackId
+                                val fixtureInProgress = prefs.getString("active_fixture", null) == fixtureKey
+                                if (fixtureInProgress) {
+                                    Text("IN PROGRESS — finish this game to record the result", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                } else if (game.whiteId == "0" || game.blackId == "0") {
                                     val userColor = if (game.whiteId == "0") "WHITE" else "BLACK"
                                     OutlinedButton(onClick = { onPlayFixture(game.round, game.whiteId, game.blackId, userColor) }, modifier = Modifier.fillMaxWidth()) {
                                         Text("Play as $userColor vs Stockfish")
                                     }
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    OutlinedButton(onClick = { save(TournamentManager.recordResult(matches, game.round, game.whiteId, "WHITE_WIN")) }, modifier = Modifier.weight(1f)) { Text("1–0") }
-                                    OutlinedButton(onClick = { save(TournamentManager.recordResult(matches, game.round, game.whiteId, "DRAW")) }, modifier = Modifier.weight(1f)) { Text("½–½") }
-                                    OutlinedButton(onClick = { save(TournamentManager.recordResult(matches, game.round, game.whiteId, "BLACK_WIN")) }, modifier = Modifier.weight(1f)) { Text("0–1") }
+                                if (!fixtureInProgress) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        OutlinedButton(onClick = { save(TournamentManager.recordFixtureResult(matches, game.round, game.whiteId, game.blackId, "WHITE_WIN")) }, modifier = Modifier.weight(1f)) { Text("1–0") }
+                                        OutlinedButton(onClick = { save(TournamentManager.recordFixtureResult(matches, game.round, game.whiteId, game.blackId, "DRAW")) }, modifier = Modifier.weight(1f)) { Text("½–½") }
+                                        OutlinedButton(onClick = { save(TournamentManager.recordFixtureResult(matches, game.round, game.whiteId, game.blackId, "BLACK_WIN")) }, modifier = Modifier.weight(1f)) { Text("0–1") }
+                                    }
                                 }
                             } else {
                                 Text("Recorded: " + when (game.result) { "WHITE_WIN" -> "1–0"; "BLACK_WIN" -> "0–1"; else -> "½–½" }, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
