@@ -66,6 +66,8 @@ private fun ChessMasteryApp() {
     var puzzleAnswered by remember { mutableStateOf(false) }
     var puzzleCorrect by remember { mutableStateOf(false) }
     var replayRecord by remember { mutableStateOf<String?>(null) }
+    var settingsOpen by remember { mutableStateOf(false) }
+    var confirmLocalReset by remember { mutableStateOf(false) }
 
     fun saveProgress(games: Int = gamesPlayed, lessons: Int = lessonsCompleted, puzzles: Int = puzzlesSolved) {
         gamesPlayed = games
@@ -98,7 +100,10 @@ private fun ChessMasteryApp() {
                     Text("CHESS MASTERY", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text("Academy", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                 }
-                Text("OFFLINE TRAINING", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("OFFLINE TRAINING", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { settingsOpen = true }) { Text("⚙ Settings", color = Forest, fontSize = 11.sp) }
+                }
             }
             when (tab) {
                 AcademyTab.PLAY -> PlayScreen()
@@ -152,6 +157,47 @@ private fun ChessMasteryApp() {
                 AcademyTab.PROGRESS -> ProgressScreen(gamesPlayed, lessonsCompleted, puzzlesSolved, onReplay = { replayRecord = it })
             }
         }
+    }
+    if (settingsOpen) {
+        AlertDialog(
+            onDismissRequest = { settingsOpen = false },
+            title = { Text("Offline app settings") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Chess Mastery Academy works offline. Your games, tournament data, puzzle history and learning statistics are stored locally on this device.")
+                    Text("Engine and board controls are available from the Play screen. Lesson and puzzle progress is saved automatically.")
+                    Text("App version: Offline training build", color = Color.DarkGray, fontSize = 12.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { settingsOpen = false }) { Text("Close") } },
+            dismissButton = { TextButton(onClick = { confirmLocalReset = true }) { Text("Reset local data", color = Color(0xFF9A3D32)) } }
+        )
+    }
+    if (confirmLocalReset) {
+        AlertDialog(
+            onDismissRequest = { confirmLocalReset = false },
+            title = { Text("Reset all offline data?") },
+            text = { Text("This permanently clears saved games, the current board, tournament players and results, puzzle review history, and learning statistics on this device. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    context.getSharedPreferences("academy_progress", 0).edit().clear().apply()
+                    context.getSharedPreferences("academy_games", 0).edit().clear().apply()
+                    context.getSharedPreferences("academy_tournament", 0).edit().clear().apply()
+                    gamesPlayed = 0
+                    lessonsCompleted = 0
+                    puzzlesSolved = 0
+                    puzzleIndex = 0
+                    puzzleAnswered = false
+                    puzzleCorrect = false
+                    selectedLesson = -1
+                    replayRecord = null
+                    confirmLocalReset = false
+                    settingsOpen = false
+                    tab = AcademyTab.PLAY
+                }) { Text("Reset everything", color = Color(0xFF9A3D32)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmLocalReset = false }) { Text("Cancel") } }
+        )
     }
     replayRecord?.let { record ->
         GameReplayDialog(record = record, onDismiss = { replayRecord = null })
