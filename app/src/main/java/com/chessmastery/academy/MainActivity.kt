@@ -29,15 +29,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
-private val Forest = Color(0xFF9BE564)
-private val Cream = Color(0xFFE8E8DE)
-private val Ink = Color(0xFFF4F6F2)
-private val Page = Color(0xFF101412)
-private val CardSurface = Color(0xFF202723)
-private val MutedText = Color(0xFFA6B2AA)
-private val AccentGold = Color(0xFFE6B85C)
-private val DeepSurface = Color(0xFF171D19)
-private val BoardDark = Color(0xFF769656)
+private val Forest = Color(0xFF27C781)
+private val Cream = Color(0xFFF0EDE3)
+private val Ink = Color(0xFFF5F7F5)
+private val Page = Color(0xFF0B100E)
+private val CardSurface = Color(0xFF17211C)
+private val MutedText = Color(0xFF9AA9A0)
+private val AccentGold = Color(0xFFE4B85C)
+private val DeepSurface = Color(0xFF101914)
+private val BoardDark = Color(0xFF477B5C)
 
 internal fun displaySquare(row: Int, col: Int, flipped: Boolean): String {
     require(row in 0..7 && col in 0..7)
@@ -105,18 +105,31 @@ private fun ChessMasteryApp() {
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text("♞  CHESS MASTERY", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-                    Text("Academy", color = Ink, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp)
+                Box(
+                    Modifier.size(42.dp).background(Color(0xFF1C3A2B), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("♞", color = Forest, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("● OFFLINE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                    TextButton(onClick = { settingsOpen = true }) { Text("⚙ Settings", color = Forest, fontSize = 11.sp) }
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text("CHESS MASTERY", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
+                    Text("ACADEMY", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.1.sp)
+                }
+                Surface(color = Color(0xFF1B3025), shape = RoundedCornerShape(50)) {
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.size(6.dp).background(Forest, RoundedCornerShape(50)))
+                        Text("OFFLINE", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
+                    }
+                }
+                IconButton(onClick = { settingsOpen = true }) {
+                    Text("⚙", color = Ink, fontSize = 21.sp)
                 }
             }
+            HorizontalDivider(color = Color(0xFF202C25), thickness = 1.dp)
             if (tab == AcademyTab.PLAY) {
                 LocalPlayerDashboard(profileName, ratingGoal, gamesPlayed, lessonsCompleted, puzzlesSolved, onEditProfile = { profileEditorOpen = true }, onOpenProgress = { tab = AcademyTab.PROGRESS })
             }
@@ -263,52 +276,108 @@ private fun LocalPlayerDashboard(playerName: String, ratingGoal: Int, games: Int
     val accuracy = if (attempts == 0) 0 else correct * 100 / attempts
     val masteredOpenings = academyLessons.indices.count { prefs.getBoolean("opening_mastered_$it", false) }
     val openingCompletion = completionPercent(masteredOpenings, academyLessons.size)
-    val awards = listOf("First steps" to (games + lessons + puzzles > 0), "Tactical thinker" to (puzzles >= 10), "Dedicated learner" to (lessons >= 5), "Game explorer" to (games >= 5), "Opening scholar" to (masteredOpenings >= 3))
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), colors = CardDefaults.cardColors(containerColor = DeepSurface), shape = RoundedCornerShape(22.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("YOUR CHESS JOURNEY", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
-                    Text("Welcome back, $playerName", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Target rating: $ratingGoal • Saved on this device", color = MutedText, fontSize = 11.sp)
+    val awards = listOf(
+        "First steps" to (games + lessons + puzzles > 0),
+        "Tactical thinker" to (puzzles >= 10),
+        "Dedicated learner" to (lessons >= 5),
+        "Game explorer" to (games >= 5),
+        "Opening scholar" to (masteredOpenings >= 3)
+    )
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Card(
+            Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF14251B)),
+            shape = RoundedCornerShape(26.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("YOUR TRAINING SPACE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp)
+                        Text("Good to see you,", color = Color(0xFFB7C7BD), fontSize = 13.sp)
+                        Text(playerName.ifBlank { "Player" }, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
+                        Text("Build better habits. Make stronger moves.", color = Color(0xFFB7C7BD), fontSize = 11.sp)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(
+                            Modifier.size(58.dp).background(Color(0xFF28543B), RoundedCornerShape(20.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(playerName.trim().firstOrNull()?.uppercase() ?: "♞", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        }
+                        TextButton(onClick = onEditProfile, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                            Text("EDIT PROFILE", color = Forest, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(48.dp).background(Color(0xFF304238), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Text(playerName.trim().firstOrNull()?.uppercase() ?: "♞", color = Forest, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
-                    TextButton(onClick = onEditProfile, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)) { Text("EDIT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                Row(
+                    Modifier.fillMaxWidth().background(Color(0xFF1C3426), RoundedCornerShape(16.dp)).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("CURRENT GOAL", color = Color(0xFFB7C7BD), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text("Reach $ratingGoal rating", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("♛", color = AccentGold, fontSize = 30.sp)
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                DashboardMetric("GAMES", games.toString(), Modifier.weight(1f))
-                DashboardMetric("LESSONS", lessons.toString(), Modifier.weight(1f))
-                DashboardMetric("PUZZLES", puzzles.toString(), Modifier.weight(1f))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("OPENING COURSE COMPLETION", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text("$masteredOpenings / ${academyLessons.size} • $openingCompletion%", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            DashboardMetric("GAMES PLAYED", games.toString(), Modifier.weight(1f))
+            DashboardMetric("LESSONS", lessons.toString(), Modifier.weight(1f))
+            DashboardMetric("PUZZLES", puzzles.toString(), Modifier.weight(1f))
+        }
+        Card(
+            Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = CardSurface),
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("OPENING MASTERY", color = MutedText, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                        Text("$masteredOpenings of ${academyLessons.size} lessons mastered", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("$openingCompletion%", color = Forest, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 LinearProgressIndicator(
                     progress = { openingCompletion / 100f },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(7.dp),
                     color = Forest,
-                    trackColor = CardSurface
+                    trackColor = Color(0xFF2A3930)
                 )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("TACTICAL ACCURACY", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text(if (attempts == 0) "Not rated yet" else "$accuracy% correct", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("Current streak: $streak", color = MutedText, fontSize = 10.sp)
-                }
-                TextButton(onClick = onOpenProgress) { Text("View progress →", color = Forest) }
-            }
-            Text("ACHIEVEMENTS", color = MutedText, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                awards.forEach { (name, unlocked) ->
-                    Column(Modifier.weight(1f).background(if (unlocked) Color(0xFF263B2B) else CardSurface, RoundedCornerShape(12.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(if (unlocked) "🏅" else "🔒", fontSize = 17.sp)
-                        Text(name, color = if (unlocked) Forest else MutedText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("TACTICAL ACCURACY", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                        Text(if (attempts == 0) "Start solving puzzles" else "$accuracy% correct", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("CURRENT STREAK", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                        Text("♨  $streak", color = AccentGold, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                TextButton(onClick = onOpenProgress, modifier = Modifier.align(Alignment.End)) {
+                    Text("VIEW FULL ANALYTICS  →", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("ACHIEVEMENTS", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp, modifier = Modifier.weight(1f))
+            Text("${awards.count { it.second }} / ${awards.size} unlocked", color = MutedText, fontSize = 10.sp)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            awards.forEach { (name, unlocked) ->
+                Column(
+                    Modifier.weight(1f)
+                        .background(if (unlocked) Color(0xFF1C3828) else CardSurface, RoundedCornerShape(13.dp))
+                        .padding(vertical = 9.dp, horizontal = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(if (unlocked) "🏅" else "♙", fontSize = 18.sp)
+                    Text(name, color = if (unlocked) Forest else MutedText, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
                 }
             }
         }
