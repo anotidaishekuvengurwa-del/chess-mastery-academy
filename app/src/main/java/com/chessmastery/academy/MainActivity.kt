@@ -637,7 +637,7 @@ private fun PlayScreen(resetVersion: Int) {
     }
 
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Card(colors = CardDefaults.cardColors(containerColor = CardSurface), shape = RoundedCornerShape(18.dp)) {
@@ -716,10 +716,41 @@ private fun PlayScreen(resetVersion: Int) {
                 }
             }
         }
-        OutlinedButton(onClick = {
-            boardFlipped = !boardFlipped
-            gamePrefs.edit().putBoolean("board_flipped", boardFlipped).apply()
-        }, modifier = Modifier.fillMaxWidth()) { Text(if (boardFlipped) "Show White side" else "Show Black side") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val pliesToUndo = if (computerEnabled) minOf(2, moveLog.size) else minOf(1, moveLog.size)
+                    if (pliesToUndo > 0 && !engineThinking) {
+                        val remainingMoves = moveLog.dropLast(pliesToUndo)
+                        board.loadFromFen(com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition)
+                        remainingMoves.forEach { uci ->
+                            val legal = board.legalMoves().firstOrNull { it.toString() == uci }
+                            if (legal != null) board.doMove(legal, true)
+                        }
+                        moveLog = remainingMoves
+                        gamePrefs.edit()
+                            .putString("current_fen", board.getFen())
+                            .putString("current_moves", remainingMoves.joinToString("|"))
+                            .remove("last_archived_signature")
+                            .apply()
+                        selected = null
+                        promotionMoves = emptyList()
+                        engineError = false
+                        analysisText = null
+                        revision++
+                    }
+                },
+                enabled = moveLog.isNotEmpty() && !engineThinking && activeTournamentFixture == null,
+                modifier = Modifier.weight(1f)
+            ) { Text(if (computerEnabled) "↶ Undo turn" else "↶ Undo move") }
+            OutlinedButton(
+                onClick = {
+                    boardFlipped = !boardFlipped
+                    gamePrefs.edit().putBoolean("board_flipped", boardFlipped).apply()
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text(if (boardFlipped) "Show White side" else "Show Black side") }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Play against Stockfish", modifier = Modifier.weight(1f), color = Ink, fontWeight = FontWeight.SemiBold)
             Switch(checked = computerEnabled, onCheckedChange = {
