@@ -426,19 +426,32 @@ private fun LearnScreen(
             }
         }
     } else {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { Text("Your opening repertoire", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold) }
-            item { Text("Four structured courses built around your chosen openings.", color = Color.DarkGray, fontSize = 13.sp) }
-            itemsIndexed(academyLessons) { index, lesson ->
-                Card(
-                    Modifier.fillMaxWidth().clickable { onSelect(index) },
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(lesson.opening, color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text(lesson.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        Text(lesson.objective, color = Color.DarkGray, fontSize = 12.sp)
-                        Text("Open lesson →", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        var repertoireSide by remember { mutableStateOf("WHITE") }
+        val visibleLessons = academyLessons.withIndex().filter { (_, lesson) ->
+            if (repertoireSide == "WHITE") lesson.opening.startsWith("White repertoire")
+            else lesson.opening.startsWith("Black repertoire")
+        }
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+            Text("Opening repertoire", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text("Choose a side, then study an opening and its named variations. Each course covers opening plans, middlegame strategy and endgame transitions.", color = Color.DarkGray, fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = repertoireSide == "WHITE", onClick = { repertoireSide = "WHITE" }, label = { Text("White openings") })
+                FilterChip(selected = repertoireSide == "BLACK", onClick = { repertoireSide = "BLACK" }, label = { Text("Black openings") })
+            }
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                itemsIndexed(visibleLessons) { _, indexedLesson ->
+                    val index = indexedLesson.index
+                    val lesson = indexedLesson.value
+                    Card(
+                        Modifier.fillMaxWidth().clickable { onSelect(index) },
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(lesson.opening.substringAfter("•").trim(), color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(lesson.title, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Text(lesson.objective, color = Color.DarkGray, fontSize = 12.sp)
+                            Text("Study variation and plans →", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
                     }
                 }
             }
