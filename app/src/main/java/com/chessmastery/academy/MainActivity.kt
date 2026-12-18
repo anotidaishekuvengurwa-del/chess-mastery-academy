@@ -408,7 +408,7 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
                                 if (fixtureInProgress) {
                                     Text("IN PROGRESS — finish this game to record the result", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 } else if (tournamentBusy) {
-                                    Text("Another tournament fixture is in progress.", color = Color.DarkGray, fontSize = 11.sp)
+                                    Text("Another tournament fixture is in progress.", color = MutedText, fontSize = 11.sp)
                                 } else if (game.whiteId == "0" || game.blackId == "0") {
                                     val userColor = if (game.whiteId == "0") "WHITE" else "BLACK"
                                     OutlinedButton(onClick = { onPlayFixture(game.round, game.whiteId, game.blackId, userColor) }, modifier = Modifier.fillMaxWidth()) {
@@ -430,7 +430,7 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
                 }
             }
             Text("STANDINGS", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            Card(colors = CardDefaults.cardColors(containerColor = CardSurface)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Player                 P  W  D  L  Bye  Pts", color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     standings.forEachIndexed { i, row ->
@@ -1003,7 +1003,7 @@ private fun PuzzleScreen(index: Int, answered: Boolean, correct: Boolean, onAnsw
         } else puzzle.options.forEachIndexed { optionIndex, option ->
             Card(
                 Modifier.fillMaxWidth().clickable(enabled = !answered) { chosen = optionIndex },
-                colors = CardDefaults.cardColors(containerColor = if (chosen == optionIndex) Color(0xFFE4EDE5) else Color.White)
+                colors = CardDefaults.cardColors(containerColor = if (chosen == optionIndex) Color(0xFF263B2B) else CardSurface)
             ) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = chosen == optionIndex, onClick = { chosen = optionIndex }, enabled = !answered)
