@@ -566,6 +566,11 @@ private data class TutorMessage(val fromLearner: Boolean, val text: String)
 
 private fun offlineTutorReply(question: String): String {
     val q = question.lowercase()
+    val matchedLesson = academyLessons.firstOrNull { lesson ->
+        q.contains(lesson.title.lowercase()) ||
+            q.contains(lesson.title.substringBefore(":").lowercase()) ||
+            q.contains(lesson.opening.substringAfter("•").trim().lowercase())
+    }
     return when {
         "scotch" in q || "gambit" in q ->
             "The Scotch Gambit begins 1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Bc4. White prioritises rapid development, king safety and pressure on f7. Do not assume the gambit pawn must be recovered immediately. Which is more useful now: developing another piece or moving the same bishop again?"
@@ -575,6 +580,8 @@ private fun offlineTutorReply(question: String): String {
             "The Taimanov starts 1.e4 c5 2.Nf3 e6 3.d4 cxd4 4.Nxd4 Nc6. Black challenges the centre asymmetrically and develops flexibly. Common ideas include ...Qc7, ...Nf6 and ...a6, chosen according to White's setup. Check whether White threatens e5 before selecting a plan."
         "king's indian" in q || "kings indian" in q ->
             "The King's Indian commonly develops ...Nf6, ...g6, ...Bg7 and ...d6, then castles. Black allows White space and later challenges the centre with ...e5 or ...c5 when appropriate. Do not start a pawn storm before development is ready."
+        matchedLesson != null ->
+            "Let's study ${matchedLesson.title}. Objective: ${matchedLesson.objective}\n\nModel line: ${matchedLesson.moves}\n\n${matchedLesson.keyIdeas.joinToString("\n\n")}\n\nStudy method: replay the line one move at a time. At every move, ask what the move controls, what it threatens, and what changed in the pawn structure. Then try to explain the plan in your own words."
         "middlegame" in q || "middle game" in q ->
             "Use this middlegame checklist: king safety, material balance, opponent threats, worst-placed piece, pawn breaks and open files. Choose a plan that fits the pawn structure. First identify your opponent's most forcing threat."
         "endgame" in q ->
@@ -588,7 +595,7 @@ private fun offlineTutorReply(question: String): String {
         "calculate" in q || "candidate" in q ->
             "List two or three candidate moves. Prioritise checks, captures and threats. Calculate the opponent's strongest reply, continue until the position becomes quiet, then evaluate the result. Avoid calculating only the line you hope they choose."
         "opening" in q || "repertoire" in q ->
-            "Your four core systems are Scotch Gambit and Italian Game as White, Taimanov Sicilian against 1.e4, and King's Indian Defence against 1.d4. Learn each move's purpose, typical pawn structures, middlegame plans and endgame transitions — not just move orders."
+            "The repertoire now covers a wider range of White and Black systems. Ask about a named opening or variation to receive its model line, objective and guidance for the opening, middlegame and endgame. Learn why each move is played rather than memorising moves alone."
         else ->
             "I can coach your openings, tactics, calculation, king safety, middlegames, endgames and blunder prevention. Tell me the position, whose turn it is, and what move you are considering. A good first question in any position is: what changed after the opponent's last move, and what are they threatening?"
     }
@@ -598,7 +605,7 @@ private fun offlineTutorReply(question: String): String {
 private fun OfflineTutorScreen() {
     var question by remember { mutableStateOf("") }
     var messages by remember {
-        mutableStateOf(listOf(TutorMessage(false, "Welcome to your offline chess coach. Ask about your four openings, tactics, calculation, middlegames, endgames or blunder prevention. I will guide your thinking with questions as well as explanations. This guided tutor uses built-in coaching material and works without internet.")))
+        mutableStateOf(listOf(TutorMessage(false, "Welcome to your offline chess coach. Ask about the expanded White and Black opening library, named variations, tactics, calculation, middlegames, endgames or blunder prevention. I will guide your thinking with questions as well as explanations. This guided tutor uses built-in coaching material and works without internet.")))
     }
     val suggestions = listOf("How do I play the Scotch Gambit?", "How do I stop blundering?", "Explain middlegame planning", "Teach me rook endgames")
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
