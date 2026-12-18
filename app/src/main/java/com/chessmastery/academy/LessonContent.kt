@@ -275,5 +275,26 @@ val academyLessons = listOf(
         listOf("OPENING: After 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6, choose a principled response such as d3 or d4. Calculate the tactical Ng5 ideas before entering sharp lines.", "MIDDLEGAME: Complete development and use central space; Black's ...d5 break is a key resource to monitor.", "ENDGAME: Use central control and piece activity. If the position becomes quiet, improve the least active piece and create a second weakness."),
         "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3",
         listOf("e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","d2d3"))
+,
+    ChessLesson("Italian Game: Giuoco Pianissimo", "White repertoire • Italian Game", "Variation",
+        "Build a slow central expansion with flexible piece placement.",
+        listOf("OPENING: Develop d3, c3 and castle before deciding when to play d4. Keep the centre flexible.", "MIDDLEGAME: Improve the worst-placed piece, prepare d4 and use kingside space only when the centre is stable. Monitor Black's ...d5 break.", "ENDGAME: Use space and central control to improve king activity; bishops and knights derive strength from the pawn structure."),
+        "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d3 Nf6 5. Nc3",
+        listOf("e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","d2d3","g8f6","b1c3")),
+    ChessLesson("Italian Game: Fried Liver Attack", "White repertoire • Italian Game", "Variation",
+        "Understand the sharp Ng5 attack and the tactical requirements before sacrificing.",
+        listOf("OPENING: After ...Nf6 and Ng5, White targets f7. Calculate ...d5 and ...Nxd5 carefully rather than playing Ng5 automatically.", "MIDDLEGAME: If the king is drawn into the centre, use forcing checks and development to maintain initiative. Accurate defence can refute unsound sacrifices.", "ENDGAME: If queens are exchanged, assess material and king safety objectively; do not assume the attack guarantees compensation."),
+        "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5",
+        listOf("e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","f3g5","d7d5","e4d5")),
+    ChessLesson("Sicilian Taimanov: ...Qc7 setup", "Black repertoire • Sicilian Taimanov", "Variation",
+        "Coordinate queen and minor pieces while keeping central breaks flexible.",
+        listOf("OPENING: After ...c5 and ...e6, develop ...Nc6 and ...Qc7. The queen supports ...Nf6 and can help prepare ...d5.", "MIDDLEGAME: Pressure d4 and use the c-file. Prepare ...d5 when the position permits; do not allow a free e5 advance.", "ENDGAME: Use the half-open c-file and queenside pawn structure. Active rooks and king activity matter more than preserving a theoretical setup."),
+        "1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nc3 Qc7",
+        listOf("e2e4","c7c5","g1f3","e7e6","d2d4","c5d4","f3d4","b8c6","b1c3","d8c7")),
+    ChessLesson("King's Indian: Sämisch Variation", "Black repertoire • King's Indian Defence", "Variation",
+        "Meet White's f3-supported centre with timely counterplay and careful king safety.",
+        listOf("OPENING: After ...Nf6, ...g6, ...Bg7 and ...d6, White may play f3. Prepare ...c5 or ...e5 and understand that White may castle long.", "MIDDLEGAME: Counter the centre before White completes a kingside pawn storm. The ...f5 break must be timed against central and queenside threats.", "ENDGAME: If the attack is neutralised, use central weaknesses and active pieces. Do not continue a kingside assault after the position changes."),
+        "1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. f3",
+        listOf("d2d4","g8f6","c2c4","g7g6","b1c3","f8g7","e2e4","d7d6","f2f3"))
 
 )
