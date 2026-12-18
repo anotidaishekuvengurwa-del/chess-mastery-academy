@@ -238,16 +238,20 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
                             Text(white + " vs " + black, color = Ink, fontSize = 13.sp)
                             if (game.result == null) {
                                 val fixtureKey = game.round.toString() + "," + game.whiteId + "," + game.blackId
-                                val fixtureInProgress = prefs.getString("active_fixture", null) == fixtureKey
+                                val activeKey = prefs.getString("active_fixture", null)
+                                val fixtureInProgress = activeKey == fixtureKey
+                                val tournamentBusy = activeKey != null
                                 if (fixtureInProgress) {
                                     Text("IN PROGRESS — finish this game to record the result", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                } else if (tournamentBusy) {
+                                    Text("Another tournament fixture is in progress.", color = Color.DarkGray, fontSize = 11.sp)
                                 } else if (game.whiteId == "0" || game.blackId == "0") {
                                     val userColor = if (game.whiteId == "0") "WHITE" else "BLACK"
                                     OutlinedButton(onClick = { onPlayFixture(game.round, game.whiteId, game.blackId, userColor) }, modifier = Modifier.fillMaxWidth()) {
                                         Text("Play as $userColor vs Stockfish")
                                     }
                                 }
-                                if (!fixtureInProgress) {
+                                if (!tournamentBusy) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         OutlinedButton(onClick = { save(TournamentManager.recordFixtureResult(matches, game.round, game.whiteId, game.blackId, "WHITE_WIN")) }, modifier = Modifier.weight(1f)) { Text("1–0") }
                                         OutlinedButton(onClick = { save(TournamentManager.recordFixtureResult(matches, game.round, game.whiteId, game.blackId, "DRAW")) }, modifier = Modifier.weight(1f)) { Text("½–½") }
