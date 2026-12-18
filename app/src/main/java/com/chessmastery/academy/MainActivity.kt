@@ -630,9 +630,11 @@ private fun LearnScreen(
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = { lineStep = 0 }, enabled = lineStep > 0, modifier = Modifier.weight(1f)) { Text("Start") }
                         OutlinedButton(onClick = { lineStep = (lineStep - 1).coerceAtLeast(0) }, enabled = lineStep > 0, modifier = Modifier.weight(1f)) { Text("Previous") }
-                        Button(onClick = { lineStep = (lineStep + 1).coerceAtMost(lesson.uciMoves.size) }, enabled = lineStep < lesson.uciMoves.size, modifier = Modifier.weight(1f)) { Text("Next move") }
+                        Button(onClick = { lineStep = (lineStep + 1).coerceAtMost(lesson.uciMoves.size) }, enabled = lineStep < lesson.uciMoves.size, modifier = Modifier.weight(1f)) { Text("Next") }
+                        OutlinedButton(onClick = { lineStep = lesson.uciMoves.size }, enabled = lineStep < lesson.uciMoves.size, modifier = Modifier.weight(1f)) { Text("End") }
                     }
                     Text("Model line: ${lesson.moves}", color = Color.DarkGray, fontSize = 11.sp)
                 }
