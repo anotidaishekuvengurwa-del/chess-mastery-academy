@@ -1124,7 +1124,18 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
         val solved = progressPrefs.getInt("theme_correct_$key", 0)
         Triple(theme, tried, if (tried == 0) 0 else solved * 100 / tried)
     }
-    val records = remember { gamePrefs.getString("saved_games", "").orEmpty().lines().filter { it.isNotBlank() } }
+    val allRecords = remember { gamePrefs.getString("saved_games", "").orEmpty().lines().filter { it.isNotBlank() } }
+    var statsPeriod by remember { mutableStateOf("All") }
+    val records = remember(allRecords, statsPeriod) {
+        val days = when (statsPeriod) { "7D" -> 7; "30D" -> 30; "90D" -> 90; "1Y" -> 365; else -> 0 }
+        if (days == 0) allRecords else {
+            val cutoff = System.currentTimeMillis() - days.toLong() * 24L * 60L * 60L * 1000L
+            allRecords.filter { record ->
+                val timestamp = record.substringBefore(",").toLongOrNull()
+                timestamp != null && timestamp >= cutoff
+            }
+        }
+    }
     var archiveQuery by remember { mutableStateOf("") }
     var oldestFirst by remember { mutableStateOf(false) }
     var archiveResultFilter by remember { mutableStateOf("All") }
@@ -1185,6 +1196,17 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
     Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Performance centre", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
         Text("A clear view of your training habits, game outcomes and tactical consistency.", color = MutedText, fontSize = 13.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("7D", "30D", "90D", "1Y", "All").forEach { period ->
+                FilterChip(
+                    selected = statsPeriod == period,
+                    onClick = { statsPeriod = period },
+                    label = { Text(period, fontSize = 10.sp) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        Text(if (statsPeriod == "All") "ALL-TIME PERFORMANCE" else "PERFORMANCE • $statsPeriod", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProgressCard("Games", displayedGames, Modifier.weight(1f))
             ProgressCard("Lessons", lessons, Modifier.weight(1f))
