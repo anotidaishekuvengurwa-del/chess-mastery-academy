@@ -169,7 +169,14 @@ private fun PlayScreen() {
             val signature = fen + "|" + moveLog.joinToString(" ")
             if (gamePrefs.getString("last_archived_signature", "") != signature) {
                 val archive = gamePrefs.getString("saved_games", "").orEmpty()
-                val record = "${System.currentTimeMillis()},${fen},${moveLog.joinToString(" ")}"
+                val startFen = com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition
+                val result = when {
+                    board.isMated() -> if (board.getSideToMove().toString() == "WHITE") "Black wins" else "White wins"
+                    board.isStaleMate() -> "Draw · stalemate"
+                    board.isDraw() -> "Draw"
+                    else -> "Completed"
+                }
+                val record = "${System.currentTimeMillis()},${startFen},${fen},${result},${moveLog.joinToString(" ")}"
                 gamePrefs.edit()
                     .putString("saved_games", listOf(record, archive).filter { it.isNotBlank() }.take(30).joinToString("\n"))
                     .putString("last_archived_signature", signature)
@@ -547,13 +554,16 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
             Text("Completed games appear here when you start a new game.", color = Color.DarkGray, fontSize = 12.sp)
         } else {
             records.take(10).forEachIndexed { index, record ->
-                val parts = record.split(",", limit = 3)
+                val parts = record.split(",", limit = 5)
                 val time = parts.getOrNull(0)?.toLongOrNull()
-                val finalFen = parts.getOrNull(1).orEmpty()
-                val moves = parts.getOrNull(2).orEmpty()
+                val isV2 = parts.size >= 5
+                val finalFen = if (isV2) parts.getOrNull(2).orEmpty() else parts.getOrNull(1).orEmpty()
+                val result = if (isV2) parts.getOrNull(3).orEmpty() else "Legacy game"
+                val moves = if (isV2) parts.getOrNull(4).orEmpty() else parts.getOrNull(2).orEmpty()
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Game ${records.size - index}" + (time?.let { " • " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: ""), color = Ink, fontWeight = FontWeight.Bold)
+                        Text(result, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Text(if (moves.isBlank()) "No moves recorded" else moves, color = Color.DarkGray, fontSize = 11.sp)
                         Text("Final FEN: " + finalFen.take(42) + "…", color = Color.Gray, fontSize = 9.sp)
                         TextButton(onClick = { onReplay(record) }) { Text("Replay game →", color = Forest) }
@@ -577,11 +587,16 @@ private fun ProgressCard(label: String, value: Int, modifier: Modifier = Modifie
 
 @Composable
 private fun GameReplayDialog(record: String, onDismiss: () -> Unit) {
-    val parts = record.split(",", limit = 3)
-    val moveList = remember(record) { parts.getOrNull(2).orEmpty().split(Regex("\\s+")).filter { it.isNotBlank() } }
+    val parts = record.split(",", limit = 5)
+    val isV2 = parts.size >= 5
+    val startFen = if (isV2) parts.getOrNull(1).orEmpty() else com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition
+    val result = if (isV2) parts.getOrNull(3).orEmpty() else "Legacy game"
+    val moveText = if (isV2) parts.getOrNull(4).orEmpty() else parts.getOrNull(2).orEmpty()
+    val moveList = remember(record) { moveText.split(Regex("\\s+")).filter { it.isNotBlank() } }
     var ply by remember(record) { mutableIntStateOf(0) }
     val replayBoard = remember(record, ply) {
         Board().also { position ->
+            runCatching { position.loadFromFen(startFen) }
             moveList.take(ply).forEach { uci ->
                 val legal = position.legalMoves().firstOrNull { it.toString() == uci }
                 if (legal != null) position.doMove(legal, true)
@@ -597,6 +612,7 @@ private fun GameReplayDialog(record: String, onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(date, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(result, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text("Move $ply of ${moveList.size}", color = Color.DarkGray, fontSize = 12.sp)
                 Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
                     repeat(8) { row ->
