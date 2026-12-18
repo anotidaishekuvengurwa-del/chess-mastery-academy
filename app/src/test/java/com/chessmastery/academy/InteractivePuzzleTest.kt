@@ -14,8 +14,8 @@ class InteractivePuzzleTest {
             if (puzzle.theme.isBlank()) failures += "Puzzle ${index + 1}: missing theme"
             if (puzzle.question.isBlank()) failures += "Puzzle ${index + 1}: missing question"
             if (puzzle.explanation.isBlank()) failures += "Puzzle ${index + 1}: missing explanation"
-            if (puzzle.options.size < 2) failures += "Puzzle ${index + 1}: needs at least two answer choices"
-            if (puzzle.answer !in puzzle.options.indices) failures += "Puzzle ${index + 1}: answer index is outside the choices"
+            if (puzzle.fen == null && puzzle.options.size < 2) failures += "Puzzle ${index + 1}: multiple-choice puzzle needs at least two answer choices"
+            if (puzzle.fen == null && puzzle.answer !in puzzle.options.indices) failures += "Puzzle ${index + 1}: answer index is outside the choices"
             if ((puzzle.fen == null) != (puzzle.expectedMove == null)) failures += "Puzzle ${index + 1}: FEN and expected move must be supplied together"
             if (puzzle.requiresMate && puzzle.expectedMove == null) failures += "Puzzle ${index + 1}: mate puzzle has no expected move"
         }
