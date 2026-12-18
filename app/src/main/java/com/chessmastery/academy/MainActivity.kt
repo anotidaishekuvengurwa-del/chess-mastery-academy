@@ -146,8 +146,8 @@ private fun PlayScreen() {
     var revision by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
     var promotionMoves by remember { mutableStateOf<List<Move>>(emptyList()) }
-    var computerEnabled by remember { mutableStateOf(true) }
-    var computerElo by remember { mutableIntStateOf(1400) }
+    var computerEnabled by remember { mutableStateOf(gamePrefs.getBoolean("computer_enabled", true)) }
+    var computerElo by remember { mutableIntStateOf(gamePrefs.getInt("computer_elo", 1400).coerceIn(1320, 2400)) }
     var engineThinking by remember { mutableStateOf(false) }
     var engineError by remember { mutableStateOf(false) }
     var analysisText by remember { mutableStateOf<String?>(null) }
@@ -259,11 +259,17 @@ private fun PlayScreen() {
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Play against Stockfish", modifier = Modifier.weight(1f), color = Ink, fontWeight = FontWeight.SemiBold)
-            Switch(checked = computerEnabled, onCheckedChange = { computerEnabled = it })
+            Switch(checked = computerEnabled, onCheckedChange = {
+                computerEnabled = it
+                gamePrefs.edit().putBoolean("computer_enabled", it).apply()
+            })
         }
         if (computerEnabled) {
             Text("Computer strength: $computerElo Elo", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Slider(value = computerElo.toFloat(), onValueChange = { computerElo = it.toInt() }, valueRange = 1320f..2400f)
+            Slider(value = computerElo.toFloat(), onValueChange = {
+                computerElo = it.toInt()
+                gamePrefs.edit().putInt("computer_elo", computerElo).apply()
+            }, valueRange = 1320f..2400f)
         }
         if (engineThinking) Text("Stockfish is thinking…", color = Forest, fontWeight = FontWeight.Bold)
         Button(
