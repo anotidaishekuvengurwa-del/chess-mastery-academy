@@ -528,12 +528,20 @@ private fun PlayScreen() {
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
-                if (board.undoMove() != null) {
-                    moveLog = moveLog.dropLast(1)
-                    gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", moveLog.joinToString("|")).apply()
-                    revision++; selected = null
+                val pliesToUndo = if (computerEnabled) 2 else 1
+                var undone = 0
+                repeat(pliesToUndo) {
+                    if (board.undoMove() != null) {
+                        moveLog = moveLog.dropLast(1)
+                        undone++
+                    }
                 }
-            }, modifier = Modifier.weight(1f)) { Text("Undo") }
+                if (undone > 0) {
+                    gamePrefs.edit().putString("current_fen", board.getFen()).putString("current_moves", moveLog.joinToString("|")).apply()
+                    revision++
+                    selected = null
+                }
+            }, enabled = moveLog.isNotEmpty() && !engineThinking, modifier = Modifier.weight(1f)) { Text(if (computerEnabled) "Undo turn" else "Undo") }
             OutlinedButton(onClick = { selected = null }, modifier = Modifier.weight(1f)) { Text("Clear selection") }
         }
         Text("Moves: ${moveLog.size}", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
