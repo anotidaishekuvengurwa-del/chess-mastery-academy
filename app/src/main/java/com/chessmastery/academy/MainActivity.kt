@@ -430,7 +430,12 @@ private data class TrainingPuzzle(val theme: String, val question: String, val o
 private val trainingPuzzles = listOf(
     TrainingPuzzle("MATE IN ONE", "White to move. Find the forced checkmate.", listOf("Qg7#", "Kf7", "Qf7+"), 0, "Qg7 is checkmate: the queen checks the king on h8, while the white king on f6 protects g7 and covers the escape squares.", "7k/8/5KQ1/8/8/8/8/8 w - - 0 1", "g6g7"),
     TrainingPuzzle("KING SAFETY", "Which is usually the safest way to protect your king in the opening?", listOf("Move the same piece repeatedly", "Castle after developing", "Bring the queen out immediately"), 1, "Castling normally places the king safer and connects the rooks. Always check whether castling is legal and tactically safe."),
-    TrainingPuzzle("CALCULATION", "When your opponent makes a move, what should you check first?", listOf("Only your planned attack", "Checks, captures and threats for both sides", "Whether you can move a rook"), 1, "Start by identifying the opponent's threats, then examine forcing moves: checks, captures and threats.")
+    TrainingPuzzle("CALCULATION", "When your opponent makes a move, what should you check first?", listOf("Only your planned attack", "Checks, captures and threats for both sides", "Whether you can move a rook"), 1, "Start by identifying the opponent's threats, then examine forcing moves: checks, captures and threats."),
+    TrainingPuzzle("HANGING PIECES", "You notice an opponent's piece is undefended. What is the best first step?", listOf("Capture it immediately without calculating", "Check whether taking it is safe and what happens next", "Ignore it and attack the king"), 1, "An undefended piece may be tactically protected. Calculate the capture, the opponent's forcing replies and the material outcome before taking it."),
+    TrainingPuzzle("FORKS", "What makes a knight fork especially dangerous?", listOf("It can attack two or more targets at once", "It always gives checkmate", "It cannot be captured"), 0, "A fork is a double attack. A knight can attack a king and a queen together, forcing the king to respond and potentially losing the queen."),
+    TrainingPuzzle("PINS", "In a pin, what is the usual tactical reason a piece cannot safely move?", listOf("It is not allowed to move diagonally", "Moving it exposes a more valuable piece or the king behind it", "It is on the edge of the board"), 1, "A pinned piece is restricted because moving it can expose a higher-value target or leave its king in check."),
+    TrainingPuzzle("DEFENCE FIRST", "Your opponent threatens checkmate on the next move. What should take priority?", listOf("Continue your attack regardless", "Find and stop the immediate mating threat", "Trade an unrelated pawn"), 1, "When facing a direct threat, first establish whether it is real and find a forcing defence. An attack that ignores mate usually loses."),
+    TrainingPuzzle("CANDIDATE MOVES", "Before choosing a move in a sharp position, what is a sound calculation routine?", listOf("Choose the first legal move you see", "List forcing candidate moves, calculate replies, then compare", "Move quickly to surprise the opponent"), 1, "Generate candidate checks, captures and threats, calculate the opponent's strongest replies, and compare the resulting positions.")
 )
 
 @Composable
@@ -527,7 +532,7 @@ private fun ProgressScreen(games: Int, lessons: Int, puzzles: Int, onReplay: (St
             ProgressCard("Accuracy %", accuracy, Modifier.weight(1f))
             ProgressCard("Current streak", streak, Modifier.weight(1f))
         }
-        Text("Spaced review: correct answers are scheduled again in 24 hours; missed answers in 10 minutes.", color = Color.DarkGray, fontSize = 11.sp)
+        Text("Spaced review: successful puzzles return after 1, 3, 7 and then 14 days; missed puzzles return after 10 minutes.", color = Color.DarkGray, fontSize = 11.sp)
         Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Training plan", color = Forest, fontWeight = FontWeight.Bold)
