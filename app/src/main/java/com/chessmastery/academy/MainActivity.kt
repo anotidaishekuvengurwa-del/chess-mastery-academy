@@ -130,7 +130,7 @@ private fun ChessMasteryApp() {
                         puzzleCorrect = false
                     }
                 )
-                AcademyTab.TOURNAMENT -> OfflineTournamentScreen(onPlayFixture = { round, whiteId, blackId, userColor ->
+                AcademyTab.TOURNAMENT -> OfflineTournamentScreen(onResumeFixture = { tab = AcademyTab.PLAY }, onPlayFixture = { round, whiteId, blackId, userColor ->
                     context.getSharedPreferences("academy_games", 0).edit()
                         .putString("current_fen", com.github.bhlangonijr.chesslib.Constants.startStandardFENPosition)
                         .putString("current_moves", "")
@@ -152,7 +152,7 @@ private fun ChessMasteryApp() {
 
 
 @Composable
-private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String) -> Unit) {
+private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String) -> Unit, onResumeFixture: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("academy_tournament", 0) }
     var names by remember { mutableStateOf(prefs.getString("players", "You|Rival 1|Rival 2|Rival 3").orEmpty().split("|")) }
@@ -210,6 +210,9 @@ private fun OfflineTournamentScreen(onPlayFixture: (Int, String, String, String)
             }
             if (activeFixture != null) {
                 Text("A tournament game is in progress. Finish it before changing players or resetting results.", color = Forest, fontSize = 11.sp)
+                Button(onClick = onResumeFixture, modifier = Modifier.fillMaxWidth()) {
+                    Text("Resume active tournament game")
+                }
             }
             val completedFixtures = matches.count { it.result != null }
             val totalFixtures = matches.size
